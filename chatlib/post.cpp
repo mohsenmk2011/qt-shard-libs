@@ -58,7 +58,8 @@ void Post::fromJson(QJsonObject json)
 
 bool Post::hasNotReceivedStatus()
 {
-
+    ///the contact has not received this post yet(status did not reach Received or Seen)
+    return status()==TalkStatus::TalkStatusEnum::NotSend||status()==TalkStatus::TalkStatusEnum::Send;
 }
 
 void Post::save(){
