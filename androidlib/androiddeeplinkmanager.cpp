@@ -20,6 +20,11 @@ static void newOrderIdReceivedFromQtActivity(JNIEnv *env, jobject /*thiz*/, jstr
     else{
         qDebug()<<"***[ jooya  AndroidDeepLinkManager is not null ]***"<<message;
     }
+    if(message.isNull()||message.isEmpty())
+    {
+        qCritical()<<"***[ AndroidDeepLinkManager-> message( order id ) was null ]***"<<message;
+        return;
+    }
     qInfo()<<"***[ jooya New OrderId received from qt activity  => ]***"<<message;
     int id = message.toInt();
     qDebug()<<"jooya id=> "<<id;
