@@ -225,6 +225,24 @@ void Order::saveManualPaymentReceipt()
     connect(r,SIGNAL(finished()),this,SLOT(saveManualPaymentReceiptFinished()));
 
 }
+
+void Order::setPaidOnServer(bool paid)
+{
+    setIsProcssing(true);
+    QNetworkReply* r=getRequest(QString("api/Order/SetPaid/%1").arg(id()));
+    connect(r,SIGNAL(finished()),this,SLOT(onPaidOnServer()));
+}
+
+void Order::onPaidOnServer()
+{
+    QNetworkReply* r=convertToReply(sender());
+    if(r->error()==QNetworkReply::NoError){
+        setPaid(!paid());
+    }
+    showMessage(r);
+    setIsProcssing(false);
+}
+
 void Order::manualPayFinished()
 {
     QNetworkReply* r=convertToReply(sender());

@@ -55,6 +55,7 @@ public:
     Q_INVOKABLE void getPaymentResult(int orderid=0);
     Q_INVOKABLE void manualPay();
     Q_INVOKABLE void saveManualPaymentReceipt();
+    Q_INVOKABLE void setPaidOnServer(bool paid);
 
     const QString &billId() const;
     void setBillId(const QString &newBillId);
@@ -96,6 +97,7 @@ private slots:
     void manualPayFinished();
     void getPaymentResultFinished();
     void saveManualPaymentReceiptFinished();
+    void onPaidOnServer();
 };
 
 #endif // ORDER_H
