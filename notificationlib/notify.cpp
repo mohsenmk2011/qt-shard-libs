@@ -5,6 +5,8 @@ Notify::Notify(QObject *parent) : ImageFile(parent)
     setAmount(0);
     setDuration(0);
     setBeVisibleForUsers(false);
+    setDate(QDateTime::currentDateTime());
+    setEndDate(QDateTime::currentDateTime());
     m_Type=NotificationTypes::NotificationTypesEnum::UnKnown;
     ApplicationPath ap;
     setFolderPath(ap.notifyimagesFolderPath());
@@ -83,6 +85,9 @@ void Notify::setDate(QDateTime d)
     qWarning()<<"Current Date Date=>"<<m_EndDate;
     m_Date=d;
     emit dateChanged();
+
+    PersianDateTime pdt(d);
+    setDateString(pdt.toString(PersianDateTime::TextFormats::ShortDateTime));
 }
 
 QString Notify::dateString()
@@ -109,6 +114,9 @@ void Notify::setEndDate(QDateTime ed)
     qWarning()<<"Current End Date Date=>"<<m_EndDate;
     m_EndDate=ed;
     emit endDateChanged();
+
+    PersianDateTime pdt(ed);
+    setEndDateString(pdt.toString(PersianDateTime::TextFormats::ShortDateTime));
 }
 
 QString Notify::endDateString()
@@ -312,12 +320,10 @@ void Notify::loadFromJson(QJsonObject obj)
     setImageName(obj.value("imageName").toString());
     setBeVisibleForUsers(obj.value("visible").toBool());
     //-----------------------------------------
-    if(/*type()==NotificationTypes::NotificationTypesEnum::Discount*/true){
+    if(type()==NotificationTypes::NotificationTypesEnum::Discount){
         setAmount(obj.value("amount").toInt());
         setDate(m_DateTimeUtility.toDateTime(obj.value("date").toString()));
         setEndDate(m_DateTimeUtility.toDateTime(obj.value("endDate").toString()));
-        setDateString(obj.value("persianDate").toString());
-        setEndDateString(obj.value("persianEndDate").toString());
     }
     setMoreInfoLink(obj.value("moreInfoLink").toString());
 }
@@ -394,11 +400,42 @@ QJsonObject Notify::readFeilds(){
 
     QString s=m_ImageBytes.toBase64();
     obj.insert("imageBase64",s);
-    qWarning()<<"image bytes count=>"<<m_ImageBytes.count();
+    qWarning()<<"image bytes count=>"<<m_ImageBytes.length();
     obj.insert("amount",amount());
     obj.insert("moreInfoLink",moreInfoLink());
     obj.insert("date",m_DateTimeUtility.fromDateTime(date()));
     obj.insert("endDate",m_DateTimeUtility.fromDateTime(endDate()));
     obj.insert("type",(int)type());
     return obj;
+}
+
+void Notify::changeStartHour(bool add)
+{
+    if(add)
+    {
+        setDate(date().addSecs(3600));
+    }
+    else{
+        setDate(date().addSecs(-1*3600));
+    }
+}
+
+void Notify::changeEndHour(bool add)
+{    if(add)
+    {
+        setEndDate(endDate().addSecs(3600));
+    }
+    else{
+        setEndDate(endDate().addSecs(-1*3600));
+    }
+}
+
+void Notify::resetDateToNow()
+{
+    setDate(QDateTime::currentDateTime());
+}
+
+void Notify::resetEndDateToNow()
+{
+    setEndDate(QDateTime::currentDateTime());
 }

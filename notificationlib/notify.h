@@ -14,6 +14,7 @@
 #include<notificationtypes.h>
 #include<imagefile.h>
 #include<applicationpath.h>
+#include<persiandatetime.h>
 
 class Notify : public ImageFile
 {
@@ -82,6 +83,17 @@ public:
     Q_INVOKABLE void removeKeyword(int keywordId);
 
     void loadFromJson(QJsonObject jobj);
+
+    /// will add or minus(an hour or a day) to date
+    Q_INVOKABLE void changeStartHour(bool add = true);
+    /// will add or minus(an hour or a day) to end date
+    Q_INVOKABLE void changeEndHour(bool add = true);
+
+    /// will set current date time to date
+    Q_INVOKABLE void resetDateToNow();
+    /// will set current date time to end date
+    Q_INVOKABLE void resetEndDateToNow();
+
 signals:
     void titleChanged();
     void descriptionChanged();
@@ -95,6 +107,7 @@ signals:
     void moreInfoLinkChanged();
     void deleteSucceed();
     void typeChanged();
+
 private slots:
     void onSaveFinished();
     void reqLoadFinished();
