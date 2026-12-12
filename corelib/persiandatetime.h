@@ -35,14 +35,17 @@ public:
         /// Format Like: 18:27
         ///
         ShortTime=0,
+
         ///
         /// Format Like: 12:15:18
         ///
         ShortTimeOfDay=1,
+
         ///
         /// Format Like: 1400.9.29
         ///
         ShortDate=2,
+
         ///
         /// Format Like: 1400.9.29 12:15
         ///

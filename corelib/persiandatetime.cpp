@@ -216,11 +216,11 @@ QString PersianDateTime::toString(PersianDateTime::TextFormats format)
     case PersianDateTime::TextFormats::ShortTime:
         return m_DateTime.time().toString("HH:mm");
     case PersianDateTime::TextFormats::ShortTimeOfDay:
-        return m_DateTime.time().toString("HH:mm::ss");
+        return m_DateTime.time().toString("HH:mm:ss");
     case PersianDateTime::TextFormats::ShortDate:
         return shortDate();
     case PersianDateTime::TextFormats::ShortDateTime:
-        return m_DateTime.toString("HH:mm::ss");
+        return shortDate() +" "+ m_DateTime.toString("HH:mm:ss");
     default:
         return m_DateTime.time().toString("HH:mm");
     }    
