@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include<imageoperationtypes.h>
+#include<imageratiotypes.h>
 #include<QPointF>
 #include<QRectF>
 #include<QDebug>
@@ -20,7 +21,9 @@ class ImageEditorUtility : public QObject
 
     Q_PROPERTY(QPointF imagePosition READ imagePosition WRITE setImagePosition NOTIFY imagePositionChanged)
     Q_PROPERTY(int cornerDragWidth READ cornerDragWidth WRITE setCornerDragWidth NOTIFY cornerDragWidthChanged FINAL)
-    Q_PROPERTY(bool hasFixedClipRect READ hasFixedClipRect WRITE setHasFixedClipRect NOTIFY hasFixedClipRectChanged FINAL)
+    Q_PROPERTY(ImageRatioTypes::ImageRatioTypesEnum currentRatio READ currentRatio WRITE setCurrentRatio NOTIFY currentRatioChanged FINAL)
+    Q_PROPERTY(QSizeF clipSize READ clipSize WRITE setClipSize NOTIFY clipSizeChanged FINAL)
+    Q_PROPERTY(int editedImagesCount READ editedImagesCount WRITE setEditedImagesCount NOTIFY editedImagesCountChanged FINAL)
 
 public:
     explicit ImageEditorUtility(QObject *parent = nullptr);
@@ -48,8 +51,20 @@ public:
     int cornerDragWidth() const;
     void setCornerDragWidth(int newCornerDragWidth);
 
-    bool hasFixedClipRect() const;
-    void setHasFixedClipRect(bool newHasFixedClipRect);
+    ImageRatioTypes::ImageRatioTypesEnum currentRatio() const;
+    void setCurrentRatio(ImageRatioTypes::ImageRatioTypesEnum newCurrentRatio);
+
+    QSizeF clipSize() const;
+    void setClipSize(const QSizeF &newClipSize);
+    /// recomputes clipSize from currentRatio so the largest rect of that ratio
+    /// fits inside (maxW - margin) x (maxH - margin). Does nothing for Free
+    /// (or invalid bounds) so the current size is kept.
+    Q_INVOKABLE void updateClipSize(qreal maxW, qreal maxH, qreal margin = 8);
+    Q_INVOKABLE void addEditedImageUrl(QUrl url);
+    Q_INVOKABLE void removeLastEditedImageUrl();
+
+    int editedImagesCount() const;
+    void setEditedImagesCount(int newEditedImagesCount);
 
 signals:
 
@@ -66,7 +81,12 @@ signals:
 
     void cornerDragWidthChanged();
 
-    void hasFixedClipRectChanged();
+    void currentRatioChanged();
+
+    void clipSizeChanged();
+
+    void editedImagesCountChanged();
+    void lastEditedImageUrlChanged(QUrl url);
 
 private:
     ImageOperationTypes::ImageOperationTypesEnum m_currentOperation;
@@ -84,7 +104,10 @@ private:
     ///is clip rect is insid scaled image so return
 //    bool isValidPosition();
     int m_cornerDragWidth;
-    bool m_hasFixedClipRect;
+    ImageRatioTypes::ImageRatioTypesEnum m_currentRatio;
+    QSizeF m_clipSize;
+    QList<QUrl> m_EditedImageUrls;
+    int m_editedImagesCount;
 };
 
 #endif // IMAGEEDITORUTILITY_H

@@ -1,10 +1,14 @@
 #include "imageeditorutility.h"
+#include <qurl.h>
 
 ImageEditorUtility::ImageEditorUtility(QObject *parent)
     : QObject{parent}
 {
     m_cornerDragWidth = 18;
-    m_hasFixedClipRect = true;
+    m_currentRatio = ImageRatioTypes::ImageRatioTypesEnum::Ratio1_1;
+    m_clipSize = QSizeF(100,100);
+    m_EditedImageUrls = {};
+    setEditedImagesCount(0);
 }
 
 const ImageOperationTypes::ImageOperationTypesEnum &ImageEditorUtility::currentOperation() const
@@ -25,15 +29,18 @@ QPointF ImageEditorUtility::dragStartPosition() const
     return m_DragStartPosition;
 }
 
-void ImageEditorUtility::setDragStartPosition(QPointF newMousePositionPressed)
+void ImageEditorUtility::setDragStartPosition(QPointF newPosition)
 {
-    if (m_DragStartPosition == newMousePositionPressed)
+    if (m_DragStartPosition == newPosition)
         return;
-    qDebug()<<"mouse pressed";
-    m_DragStartPosition = newMousePositionPressed;
-    m_ImagePositionAtDargStart =imagePosition();//scaledImageRect().topLeft();///
+
+    m_DragStartPosition = newPosition;
+
+    m_ImagePositionAtDargStart = scaledImageRect().topLeft();
     m_ClipRectPositionAtDragStart = clipRect().topLeft();
+
     calculateCurrentOperation();
+
     emit dragStartPositionChanged();
 }
 
@@ -58,7 +65,7 @@ void ImageEditorUtility::calculateCurrentOperation()
     //QPointF clipRectMousePosition = QPointF(dragStartPosition().x()+clipRect().x(),dragStartPosition().y()+clipRect().y());
     // is mouse pressed inside the rect clip?
     //bool isInsideClipRect = clipRect().contains(clipRectMousePosition);
-    if(!hasFixedClipRect())
+    if(currentRatio() == ImageRatioTypes::ImageRatioTypesEnum::Free)
     {
         //--------------------------< if mouse pressed at corners >------------------------------
         QRectF topLeft = QRectFExtensions::topLeft(clipRect(),cornerDragWidth(),cornerDragWidth());
@@ -217,17 +224,18 @@ void ImageEditorUtility::doPositionOperation()
 
         qDebug()<<"change image position";
         //QPointF newPosition = QPointF(m_ImagePositionAtDargStart.x()+delta.x(),m_ImagePositionAtDargStart.y()+delta.y());
-        QPointF newPosition = QPointF(scaledImageRect().x()+delta.x(),scaledImageRect().y()+delta.y());
-        qDebug()<<"newPosition=> "<<newPosition;
-        QRectF newImageRect=scaledImageRect();
-        qDebug()<<"scaledImageRect => "<<scaledImageRect();
+        QPointF delta = currentPosition() - dragStartPosition();
+
+        QPointF newPosition =
+            m_ImagePositionAtDargStart + delta;
+
+        QRectF newImageRect = scaledImageRect();
         newImageRect.moveTopLeft(newPosition);
-        qDebug()<<"newImageRect => "<<newImageRect;
-        if(newImageRect.contains(clipRect())){
+
+        if (newImageRect.contains(clipRect())) {
             setScaledImageRect(newImageRect);
         }
     }
-    setDragStartPosition(currentPosition());
 }
 
 //bool ImageEditor::isValidPosition()
@@ -290,15 +298,110 @@ void ImageEditorUtility::setCornerDragWidth(int newCornerDragWidth)
     emit cornerDragWidthChanged();
 }
 
-bool ImageEditorUtility::hasFixedClipRect() const
+ImageRatioTypes::ImageRatioTypesEnum ImageEditorUtility::currentRatio() const
 {
-    return m_hasFixedClipRect;
+    return m_currentRatio;
 }
 
-void ImageEditorUtility::setHasFixedClipRect(bool newHasFixedClipRect)
+void ImageEditorUtility::setCurrentRatio(ImageRatioTypes::ImageRatioTypesEnum newCurrentRatio)
 {
-    if (m_hasFixedClipRect == newHasFixedClipRect)
+    if (m_currentRatio == newCurrentRatio)
         return;
-    m_hasFixedClipRect = newHasFixedClipRect;
-    emit hasFixedClipRectChanged();
+    m_currentRatio = newCurrentRatio;
+    // a new ratio means the clip rect must be resized to that ratio,
+    // using the last known scaled image bounds
+    updateClipSize(scaledImageRect().width(), scaledImageRect().height());
+    emit currentRatioChanged();
+}
+
+QSizeF ImageEditorUtility::clipSize() const
+{
+    return m_clipSize;
+}
+
+void ImageEditorUtility::setClipSize(const QSizeF &newClipSize)
+{
+    if (m_clipSize == newClipSize)
+        return;
+    m_clipSize = newClipSize;
+    emit clipSizeChanged();
+}
+
+void ImageEditorUtility::updateClipSize(qreal maxW, qreal maxH, qreal margin)
+{
+    qDebug()<<" is updateing clip size";
+    qDebug()<<" maxW => "<< maxW;
+    qDebug()<<" maxH => "<< maxH;
+    ImageRatioTypes::ImageRatioTypesEnum ratio = currentRatio();
+    if(ratio == ImageRatioTypes::ImageRatioTypesEnum::Free)
+    {
+        qDebug()<<" ratio is free -> so return";
+        return;
+    }
+    qreal availW = qMax<qreal>(0.0, maxW - margin);
+    qreal availH = qMax<qreal>(0.0, maxH - margin);
+    if(availW <= 0.0 || availH <= 0.0)
+    {
+        qDebug()<<" availible width or height is 0 -> return";
+        return;
+    }
+    qreal rw = 1.0, rh = 1.0;
+    switch(ratio)
+    {
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio1_1:  rw = 1.0; rh = 1.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio16_9: rw = 16.0; rh = 9.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio9_16: rw = 9.0; rh = 16.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio4_3:  rw = 4.0; rh = 3.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio3_4:  rw = 3.0; rh = 4.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio3_2:  rw = 3.0; rh = 2.0; break;
+        case ImageRatioTypes::ImageRatioTypesEnum::Ratio2_3:  rw = 2.0; rh = 3.0; break;
+        default: return;
+    }
+    qreal w = availW;
+    qreal h = w * rh / rw;
+    if(h > availH)
+    {
+        h = availH;
+        w = h * rw / rh;
+    }    
+    qDebug()<<"update clip size to => "<<clipSize();
+    setClipSize(QSizeF(w, h));
+}
+
+void ImageEditorUtility::addEditedImageUrl(QUrl url)
+{
+    m_EditedImageUrls.append(url);
+    setEditedImagesCount(m_EditedImageUrls.count());
+}
+
+void ImageEditorUtility::removeLastEditedImageUrl()
+{
+    if(m_EditedImageUrls.count() <= 0)
+    {
+        return;
+    }
+    m_EditedImageUrls.removeLast();
+    setEditedImagesCount(m_EditedImageUrls.count());
+    if(m_EditedImageUrls.count() > 0)
+    {
+        emit lastEditedImageUrlChanged(m_EditedImageUrls.last());
+    }
+    else
+    {
+        emit lastEditedImageUrlChanged(QUrl());
+    }
+}
+
+int ImageEditorUtility::editedImagesCount() const
+{
+    return m_editedImagesCount;
+}
+
+void ImageEditorUtility::setEditedImagesCount(int newEditedImagesCount)
+{
+    if (m_editedImagesCount == newEditedImagesCount)
+        return;    
+    qDebug()<<"imageEditor.editedImagesCount ==>  "<<newEditedImagesCount;
+    m_editedImagesCount = newEditedImagesCount;
+    emit editedImagesCountChanged();
 }

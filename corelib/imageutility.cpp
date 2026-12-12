@@ -23,7 +23,20 @@ bool ImageUtility::save(QUrl imageUrl)
 {
     qDebug()<<"image url => "<<imageUrl;
     qDebug()<<"image path => "<<imageUrl.path();
-    return m_image.save(imageUrl.path());
+    if(imageUrl.isEmpty())
+    {
+        ApplicationPath ap;
+        imageUrl = QUrl::fromLocalFile(ap.randomImagePath());
+    }
+    if(m_image.save(imageUrl.path()))
+    {
+        qDebug()<<"image url => "<<imageUrl;
+        qDebug()<<"image path => "<<imageUrl.path();
+        qDebug()<<"image url => tostring => "<<imageUrl.toString();
+        emit imageSaved(imageUrl.toString());
+        return true;
+    }
+    return false;
 }
 
 QImage ImageUtility::image()
@@ -96,30 +109,45 @@ void ImageUtility::crop(int x,int y,int width,int height )
     setImage(image().copy(x,y,width,height));
 }
 
-bool ImageUtility::clip(QRectF rect,double scale)
+
+bool ImageUtility::clip(QRectF rect, double scale)
 {
-    // Define the region to be clipped
-    qInfo()<<"scale=> "<<scale;
-    int x = rect.x() / scale;
-    int y = rect.y() / scale;
-    int width = rect.width() / scale;
-    int height = rect.height() / scale;
-    qInfo()<<"clip rect "<<rect;
-    QRectF clipRect(x, y, width, height);
-    qInfo()<<"scaled clip rect "<<clipRect;
+    if (m_image.isNull() || !std::isfinite(scale) || scale <= 0.0)
+        return false;
 
-    //setImage(image().copy(x,y,width,height));
+    const QSize originalSize = m_image.size();
 
-    // Create the target image
-    QImage clippedImage(clipRect.size().toSize(), QImage::Format_RGB32);
-    // Draw the clipped portion onto the target image
-    QPainter painter(&clippedImage);
-    painter.drawImage(QPoint(0, 0), m_image, clipRect);
-    qInfo()<<"clippedImage.isNull => "<<clippedImage.isNull();
-    m_image = clippedImage;
-    qInfo()<<"m_image.isNull => "<<m_image.isNull();
-    return !m_image.isNull();
+    QRectF sourceRect(
+        rect.x() / scale,
+        rect.y() / scale,
+        rect.width() / scale,
+        rect.height() / scale
+        );
+
+    QRect cropRect = sourceRect.toAlignedRect();
+
+    const QRect imageBounds(QPoint(0, 0), originalSize);
+
+    if (cropRect.isEmpty() || !imageBounds.contains(cropRect)) {
+        qWarning() << "Invalid crop:" << cropRect
+                   << "Image bounds:" << imageBounds;
+        return false;
+    }
+
+    QImage croppedImage = m_image.copy(cropRect);
+
+    if (croppedImage.isNull())
+        return false;
+
+    setImage(croppedImage);
+
+    qDebug() << "Original image:" << originalSize;
+    qDebug() << "Cropped image:" << croppedImage.size();
+
+    return true;
 }
+
+
 
 // void ImageUtility::rotate(int angel)
 // {
@@ -135,10 +163,24 @@ bool ImageUtility::clip(QRectF rect,double scale)
 //     //    QPixmap dstPix = QPixmap::fromImage(dstImg);
 // }
 
+
 void ImageUtility::resize(int width, int height)
 {
-    setImage(image().scaled(width, height,Qt::KeepAspectRatio));
+    if (m_image.isNull() || width <= 0 || height <= 0) {
+        qWarning() << "Invalid resize dimensions";
+        return;
+    }
+
+    QImage resized = m_image.scaled(
+        QSize(width, height),
+        Qt::KeepAspectRatio,
+        Qt::SmoothTransformation
+        );
+
+    if (!resized.isNull())
+        setImage(resized);
 }
+
 
 QByteArray ImageUtility::imageBytes()
 {

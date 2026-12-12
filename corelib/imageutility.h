@@ -19,6 +19,7 @@
 #include<QImageReader>
 #include<QPainter>
 #include<QClipboard>
+#include<applicationpath.h>
 
 class ImageUtility : public FileUtility
 {
@@ -31,7 +32,7 @@ public:
     ImageUtility(QByteArray imgBytes);
     ImageUtility(QImage img);
     ImageUtility(QString path);
-    Q_INVOKABLE bool save(QUrl imageUrl);
+    Q_INVOKABLE bool save(QUrl imageUrl=QUrl());
 
     QImage image();
     int imgWidth();
@@ -58,6 +59,7 @@ public:
 signals:
     void imageLoadingStateChanged(bool loaded);
     void imageChanged();
+    void imageSaved(QString savedImageUrl);
 public slots:
 private:
     QImage m_image;
