@@ -28,6 +28,10 @@ add_library(${PROJECT_NAME} SHARED
     purchasinglib.h
     transaction.h
     transactionlistmodel.h
+    ordermanager.h
+    ordermanager.cpp
+    orderlistmodel.h
+    orderlistmodel.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/libs/androidlib
