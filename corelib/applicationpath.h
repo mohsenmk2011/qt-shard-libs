@@ -21,6 +21,7 @@ public:
     QString filesFolderPath();
     void makeSurePathExsists(QString path);
     QString currentExerciseImagesFolderPath(int bookId, bool checkExistance=false);
+    QString randomImagePath(QString extension = "jpg");
 
     ///پوشه حاوی عکس های کاربر
     QString userFolderPath();

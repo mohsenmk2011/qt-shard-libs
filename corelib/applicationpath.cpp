@@ -1,4 +1,5 @@
 #include "applicationpath.h"
+#include <QUuid>
 
 ApplicationPath::ApplicationPath(QObject *parent) : QObject(parent)
 {
@@ -60,6 +61,16 @@ QString ApplicationPath::userFolderPath()
     QString path=applicationDataPath()+"/Images/User/";
     makeSurePathExsists(path);
     return path;
+}
+
+QString ApplicationPath::randomImagePath(QString extension)
+{
+    QString path = imagesFolderPath();
+    makeSurePathExsists(path);
+    QString name = QUuid::createUuid().toString(QUuid::Id128); // random unique name
+    if (!extension.startsWith('.'))
+        extension = "." + extension;
+    return path + name + extension;
 }
 
 void ApplicationPath::makeSureApplicationDataPathExsists()
