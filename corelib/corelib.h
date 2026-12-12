@@ -21,6 +21,7 @@
 #include<materialshades.h>
 #include<materialthemes.h>
 #include<operationtypes.h>
+#include<imageratiotypes.h>
 #include<persiandatetime.h>
 #include<apppagesmanager.h>
 #include<qmllive.h>
@@ -72,6 +73,7 @@ public:
         qmlRegisterType<CurrentApplicationHelper>("Jooya",1,0,"CurrentApplicationHelper");
 
         qmlRegisterUncreatableType<OperationTypes>("Jooya",1,0,"OperationTypes","Operation Types");
+        qmlRegisterUncreatableType<ImageRatioTypes>("Jooya",1,0,"ImageRatioTypes","Image Ratio Types");
         qmlRegisterType<AlarmClasses>("Jooya",1,0,"AlarmClasses");
         qmlRegisterType<ApplicationAlarmSettingsHelper>("Jooya",1,0,"ApplicationAlarmSettingsHelper");
         qmlRegisterType<ApplicationAlarmSettings>("Jooya",1,0,"ApplicationAlarmSettings");

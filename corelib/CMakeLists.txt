@@ -75,6 +75,7 @@ add_library(${PROJECT_NAME} SHARED
     message.h
     messageboard.h
     operationtypes.h
+    imageratiotypes.h
     persiandatetime.h
     persiandayofweek.h
     qmllive.h
