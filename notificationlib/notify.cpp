@@ -81,8 +81,6 @@ QDateTime Notify::date()
 
 void Notify::setDate(QDateTime d)
 {
-    qWarning()<<"New Date=>"<<d;
-    qWarning()<<"Current Date Date=>"<<m_EndDate;
     m_Date=d;
     emit dateChanged();
 
