@@ -13,8 +13,15 @@ PaymentManager::PaymentManager(QObject *parent) : JooyaNetwork(parent)
 
 void PaymentManager::pay()
 {
+    if(order()==nullptr)
+    {
+        message()->setContent("سفارش یافت نشد");
+        emit payRequestSucceed(false,"");
+        return;
+    }
     if(order()->id()<=0){
         message()->setContent("شناسه سفارش معتبر نیست");
+        emit payRequestSucceed(false,"");
         return;
     }
     setIsProcssing(true);

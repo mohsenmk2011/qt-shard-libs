@@ -56,6 +56,8 @@ public:
     Q_INVOKABLE void manualPay();
     Q_INVOKABLE void saveManualPaymentReceipt();
     Q_INVOKABLE void setPaidOnServer(bool paid);
+    Q_INVOKABLE void deleteOrder();
+    Q_INVOKABLE void calculatBasketPriceWithDiscount();
 
     const QString &billId() const;
     void setBillId(const QString &newBillId);
@@ -63,6 +65,7 @@ public:
     QString manualPaymentReceipt() const;
     void setManualPaymentReceipt(const QString &newManualPaymentReceipt);
 
+    void fromJson(QJsonObject obj);
 signals:
     void idChanged();
     void priceChanged();
@@ -76,6 +79,8 @@ signals:
     void billIdChanged();
     void manualPaymentReceiptChanged();
 
+    void deleteSucceed();
+
 private:
     int m_Id;
     int m_Price;
@@ -86,7 +91,6 @@ private:
     QString m_UserId;
     bool m_HasDiscount;
     int m_PriceWithDiscount;
-    void readOrder(QByteArray json);
     QString m_billId;
 
     QString m_manualPaymentReceipt;
@@ -98,6 +102,8 @@ private slots:
     void getPaymentResultFinished();
     void saveManualPaymentReceiptFinished();
     void onPaidOnServer();
+    void onDeleteOrder();
+    void onCalculatBasketPriceWithDiscount();
 };
 
 #endif // ORDER_H

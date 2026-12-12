@@ -160,7 +160,7 @@ void Order::loadFinished()
 {
     QNetworkReply* r=convertToReply(sender());
     if(r->error()==QNetworkReply::NoError){
-        readOrder(r->readAll());
+        fromJson(jsonUtility()->convertToJsonObject(r));
         //if payment not paid and has billId so get the result of payment
         if(!paid()&&!(billId().isNull()||billId().isEmpty()))
         {
@@ -233,6 +233,50 @@ void Order::setPaidOnServer(bool paid)
     connect(r,SIGNAL(finished()),this,SLOT(onPaidOnServer()));
 }
 
+void Order::deleteOrder()
+{
+    setIsProcssing(true);
+    QNetworkReply* r=deleteRequest(QString("api/Order/%1").arg(id()));
+    connect(r,SIGNAL(finished()),this,SLOT(onDeleteOrder()));
+}
+
+void Order::calculatBasketPriceWithDiscount()
+{
+    if(paid())
+    {
+        message()->setContent("سفارش قبلا پرداخت شده است");
+        return;
+    }
+    setIsProcssing(true);
+    QNetworkReply* r=getRequest(QString("api2/Order/CalculatBasketPriceWithDiscount/%1").arg(id()));
+    connect(r,SIGNAL(finished()),this,SLOT(onCalculatBasketPriceWithDiscount()));
+}
+
+void Order::onCalculatBasketPriceWithDiscount()
+{
+    QNetworkReply* r=convertToReply(sender());
+    if(r->error()==QNetworkReply::NoError){
+        setPaid(!paid());
+        fromJson(jsonUtility()->convertToJsonObject(r));
+        showOkMessage("تخفیف اعمال شد");
+    }
+    else{
+        showMessage(r);
+    }
+    setIsProcssing(false);
+}
+
+void Order::onDeleteOrder()
+{
+    QNetworkReply* r=convertToReply(sender());
+    if(r->error()==QNetworkReply::NoError){
+        setPaid(!paid());
+        emit deleteSucceed();
+    }
+    showMessage(r);
+    setIsProcssing(false);    
+}
+
 void Order::onPaidOnServer()
 {
     QNetworkReply* r=convertToReply(sender());
@@ -242,6 +286,7 @@ void Order::onPaidOnServer()
     showMessage(r);
     setIsProcssing(false);
 }
+
 
 void Order::manualPayFinished()
 {
@@ -254,11 +299,9 @@ void Order::manualPayFinished()
 }
 
 
-void Order::readOrder(QByteArray json)
+void Order::fromJson(QJsonObject obj)
 {
-    qDebug()<<"order=> "<<json;
-    QJsonDocument doc= QJsonDocument::fromJson(json);
-    QJsonObject obj= doc.object();
+    qDebug()<<"order=> "<<obj;
     setId(obj.value("id").toInt());
     setDate(obj.value("date").toString());
     setPaid(obj.value("paid").toBool());
