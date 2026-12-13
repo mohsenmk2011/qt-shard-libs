@@ -78,6 +78,8 @@ add_library(${PROJECT_NAME} SHARED
     imageratiotypes.h
     persiandatetime.h
     persiandayofweek.h
+    persianmonthitem.h
+    persianmonthitem.cpp
     qmllive.h
     urlutility.h
     userlogininfo.h
@@ -90,6 +92,10 @@ add_library(${PROJECT_NAME} SHARED
     materialstyle.cpp
     apptypesregistrar.h
     apptypesregistrar.cpp
+    persiandatepickermanager.h
+    persiandatepickermanager.cpp
+    persiandatepickerlistmodel.h
+    persiandatepickerlistmodel.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE . ../androidlib/.)

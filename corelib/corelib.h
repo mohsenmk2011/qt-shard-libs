@@ -36,6 +36,9 @@
 #include<applicationalarmsettings.h>
 #include<applicationalarmsettingshelper.h>
 #include<androidservicemanager.h>
+#include<persiandatepickerlistmodel.h>
+#include<persiandatepickermanager.h>
+#include<persianmonthitem.h>
 
 class Corelib
 {
@@ -61,6 +64,9 @@ public:
         qmlRegisterType<DateTimeUtility>("Jooya",1,0,"DateTimeUtility");
         qmlRegisterType<UrlUtility>("Jooya",1,0,"UrlUtility");
         qmlRegisterType<IsoscelesTriangleMath>("Jooya",1,0,"IsoscelesTriangleMath");
+        qmlRegisterType<PersianDatePickerListModel>("Jooya",1,0,"PersianDatePickerListModel");
+        qmlRegisterType<PersianDatePickerManager>("Jooya",1,0,"PersianDatePickerManager");
+        qmlRegisterType<PersianMonthItem>("Jooya",1,0,"PersianMonthItem");
 
         qmlRegisterType<PersianDateTime>("Jooya",1,0,"PersianDateTime");
 
