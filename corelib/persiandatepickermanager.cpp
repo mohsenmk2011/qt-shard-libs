@@ -4,6 +4,8 @@ PersianDatePickerManager::PersianDatePickerManager(QObject *parent)
     : QObject(parent)
     , m_ListModel(new PersianDatePickerListModel(this))
     , m_MonthCount(12)
+    , m_hour(0)
+    , m_minute(0)
 {
     rebuildMonths();
 }
@@ -38,17 +40,62 @@ QDateTime PersianDatePickerManager::selectedDate() const
     return m_SelectedDate;
 }
 
+//======================= helper properties =====================
+int PersianDatePickerManager::hour() const
+{
+    return m_hour;
+}
+
+void PersianDatePickerManager::setHour(int newHour)
+{
+    if (m_hour == newHour)
+        return;
+    m_hour = newHour;
+    emit hourChanged();
+    if (!m_SelectedDate.isValid())
+        return;
+    QTime t = m_SelectedDate.time();
+    t = QTime(newHour,t.minute(),0);
+    m_SelectedDate.setTime(t);
+}
+
+int PersianDatePickerManager::minute() const
+{
+    return m_minute;
+}
+
+void PersianDatePickerManager::setMinute(int newMinue)
+{
+    if (m_minute == newMinue)
+        return;
+    m_minute = newMinue;
+    emit minuteChanged();
+    if (!m_SelectedDate.isValid())
+        return;
+    QTime t = m_SelectedDate.time();
+    t = QTime(t.hour(),newMinue,0);
+    m_SelectedDate.setTime(t);
+}
+
+//======================= methods =====================
+
 void PersianDatePickerManager::selectDay(int persianYear, int persianMonth, int persianDay)
 {
     // PersianDateTime does the Jalali -> Gregorian conversion; we only keep the QDateTime.
     PersianDateTime selected(persianYear, persianMonth, persianDay);
     QDateTime newDate = selected.date();
+    newDate.setTime(QDateTime::currentDateTime().time());
+
 
     if (newDate == m_SelectedDate)
         return;
 
     m_SelectedDate = newDate;
     emit selectedDateChanged();
+    m_hour = m_SelectedDate.time().hour();
+    m_minute = m_SelectedDate.time().minute();
+    emit minuteChanged();
+    emit hourChanged();
 }
 
 void PersianDatePickerManager::reset()

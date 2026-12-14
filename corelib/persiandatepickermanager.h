@@ -19,6 +19,11 @@ class PersianDatePickerManager : public QObject
     Q_PROPERTY(int monthCount READ monthCount WRITE setMonthCount NOTIFY monthCountChanged)
     Q_PROPERTY(QDateTime selectedDate READ selectedDate NOTIFY selectedDateChanged)
 
+
+    /// below properties is just helper for editing time of selectedDate from qml(PersianDateTimePickerDialog)
+    Q_PROPERTY(int hour READ hour WRITE setHour NOTIFY hourChanged FINAL)
+    Q_PROPERTY(int minute READ minute WRITE setMinute NOTIFY minuteChanged FINAL)
+
 public:
     explicit PersianDatePickerManager(QObject *parent = nullptr);
     ~PersianDatePickerManager() override;
@@ -28,6 +33,12 @@ public:
     void setMonthCount(int count);
     QDateTime selectedDate() const;
 
+
+    int hour() const;
+    void setHour(int newHour);
+    int minute() const;
+    void setMinute(int newMinue);
+
     Q_INVOKABLE void selectDay(int persianYear, int persianMonth, int persianDay);
     Q_INVOKABLE void reset();
 
@@ -35,6 +46,8 @@ signals:
     void monthCountChanged();
     void selectedDateChanged();
 
+    void hourChanged();
+    void minuteChanged();
 private:
     void rebuildMonths();
 
@@ -42,6 +55,9 @@ private:
     QList<PersianMonthItem *> m_Months;
     int m_MonthCount;
     QDateTime m_SelectedDate;
+
+    int m_hour;
+    int m_minute;
 };
 
 #endif // PERSIANDATEPICKERMANAGER_H
