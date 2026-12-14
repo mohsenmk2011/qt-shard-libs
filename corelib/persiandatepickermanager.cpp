@@ -4,6 +4,7 @@ PersianDatePickerManager::PersianDatePickerManager(QObject *parent)
     : QObject(parent)
     , m_ListModel(new PersianDatePickerListModel(this))
     , m_MonthCount(12)
+    , m_CurrentMonthIndex(6)
     , m_hour(0)
     , m_minute(0)
 {
@@ -23,6 +24,11 @@ PersianDatePickerListModel *PersianDatePickerManager::listModel() const
 int PersianDatePickerManager::monthCount() const
 {
     return m_MonthCount;
+}
+
+int PersianDatePickerManager::currentMonthIndex() const
+{
+    return m_CurrentMonthIndex;
 }
 
 void PersianDatePickerManager::setMonthCount(int count)
@@ -111,8 +117,11 @@ void PersianDatePickerManager::rebuildMonths()
     // Window of months around today: 6 before the current month, then
     // monthCount - 7 after it (so with the default 12, that's 6 before,
     // current, 5 after).
+    // The current month always lands at index 6 unless monthCount was
+    // shrunk below 7; clamp so the picker never points past the last page.
     PersianDateTime *today = PersianDateTime::now();
     int monthsBack = 6;
+    m_CurrentMonthIndex = qBound(0, monthsBack, m_MonthCount - 1);
 
     // Anchor: month that is (monthsBack) months before the current month.
     int anchorYear = today->year();

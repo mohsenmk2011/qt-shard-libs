@@ -19,6 +19,10 @@ class PersianDatePickerManager : public QObject
     Q_PROPERTY(int monthCount READ monthCount WRITE setMonthCount NOTIFY monthCountChanged)
     Q_PROPERTY(QDateTime selectedDate READ selectedDate NOTIFY selectedDateChanged)
 
+    /// Index of the current (today's) month inside the list model,
+    /// so the picker's SwipeView can open on the current month.
+    Q_PROPERTY(int currentMonthIndex READ currentMonthIndex NOTIFY monthCountChanged)
+
 
     /// below properties is just helper for editing time of selectedDate from qml(PersianDateTimePickerDialog)
     Q_PROPERTY(int hour READ hour WRITE setHour NOTIFY hourChanged FINAL)
@@ -31,6 +35,7 @@ public:
     PersianDatePickerListModel *listModel() const;
     int monthCount() const;
     void setMonthCount(int count);
+    int currentMonthIndex() const;
     QDateTime selectedDate() const;
 
 
@@ -54,6 +59,7 @@ private:
     PersianDatePickerListModel *m_ListModel;
     QList<PersianMonthItem *> m_Months;
     int m_MonthCount;
+    int m_CurrentMonthIndex;
     QDateTime m_SelectedDate;
 
     int m_hour;
