@@ -2,13 +2,7 @@
 
 ChatManager::ChatManager(QObject *parent) : ListManager(parent)
 {
-    m_UnReadTalks=0;
-    loadFromFile();
-    connect(m_WebSocketHandler,&WebSocketHandler::newInfoReceived,this,&ChatManager::onNewInfoReceived);    
-    connect(m_WebSocketHandler,&WebSocketHandler::connectedChanged,this,&ChatManager::onWebSocketConnected);
-    m_NewNotification=new File("/Audios/NewNotification1.mp3");
-    m_NewNotification->setDisplayCommonErrorMessage(false);
-    m_NewNotification->download();
+    m_UnReadTalks = 0;
 }
 
 ChatManager::~ChatManager()
@@ -389,4 +383,21 @@ void ChatManager::setEnabled(bool newEnabled)
         return;
     m_enabled = newEnabled;
     emit enabledChanged();
+}
+
+void ChatManager::initialize()
+{
+    /// enabled has been set in MainWindow page with CurrentApplication.hasChat
+    /// so if it don't have chat it don't need do below works
+    if(!enabled())
+    {
+        return;
+    }
+    ///below works is moved from current class constructor to here so, every other new work should be here not constructor
+    loadFromFile();
+    connect(m_WebSocketHandler,&WebSocketHandler::newInfoReceived,this,&ChatManager::onNewInfoReceived);
+    connect(m_WebSocketHandler,&WebSocketHandler::connectedChanged,this,&ChatManager::onWebSocketConnected);
+    m_NewNotification=new File("/Audios/NewNotification1.mp3");
+    m_NewNotification->setDisplayCommonErrorMessage(false);
+    m_NewNotification->download();
 }

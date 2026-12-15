@@ -48,6 +48,8 @@ public:
     Q_INVOKABLE void deleteChats();
     bool enabled() const;
     void setEnabled(bool newEnabled);
+    /// this method does some startup works of this class,it is called from MainWindow.onCompleted
+    Q_INVOKABLE void initialize();
 
 signals:
     void noChatFounded();
