@@ -377,3 +377,16 @@ void ChatManager::onWebSocketConnected()
         }
     }
 }
+
+bool ChatManager::enabled() const
+{
+    return m_enabled;
+}
+
+void ChatManager::setEnabled(bool newEnabled)
+{
+    if (m_enabled == newEnabled)
+        return;
+    m_enabled = newEnabled;
+    emit enabledChanged();
+}

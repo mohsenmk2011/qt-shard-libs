@@ -14,6 +14,7 @@
 #include<fileutility.h>
 #include<applicationpath.h>
 #include<QMediaPlayer>
+#include<jooyaapplication.h>
 
 class ChatManager : public ListManager
 {
@@ -22,6 +23,7 @@ class ChatManager : public ListManager
     Q_PROPERTY(Chat* selectedChat READ selectedChat CONSTANT)
     Q_PROPERTY(ContactManager* contactManager READ contactManager CONSTANT)
     Q_PROPERTY(int unReadTalks READ unReadTalks WRITE setUnReadTalks NOTIFY unReadTalksChanged)
+    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged FINAL)
 public:
     explicit ChatManager(QObject *parent = nullptr);
     ~ChatManager();
@@ -44,10 +46,15 @@ public:
     void deselectAll() override;
     QJsonArray toJsonArray();
     Q_INVOKABLE void deleteChats();
+    bool enabled() const;
+    void setEnabled(bool newEnabled);
+
 signals:
     void noChatFounded();
     void newChatStarted(Chat* newChat);
     void unReadTalksChanged(QString url);
+    void enabledChanged();
+
 private slots:
     void onGetListFinished();
     void onGetTalksFinished();
@@ -69,6 +76,7 @@ private:
     //paly when new Notification(Message,New Online User,New Paid Order,New User Registerd, received not in chat
     File* m_NewNotification;
     void addContacts(Chat *newChat);
+    bool m_enabled;
 };
 
 #endif // CHATMANAGER_H
