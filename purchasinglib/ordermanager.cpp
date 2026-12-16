@@ -23,6 +23,7 @@ void OrderManager::onGetList()
     qDebug()<<"get order list finished";
     if(reply->error()==QNetworkReply::NoError)
     {
+        m_orders.removeRows();
         QJsonArray array=jsonUtility()->convertToJsonArray(reply->readAll());
         qDebug()<<"order count() => "<<array.count();
         for (int i = 0; i < array.count(); ++i) {
