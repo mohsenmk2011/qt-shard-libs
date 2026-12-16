@@ -17,6 +17,8 @@ public:
 
     void makeSureApplicationDataPathExsists();
     QString imagesFolderPath();
+    /// represent the path on server that images will be saved ex => /Images/
+    QString imagesFolderUrl();
     QString notifyimagesFolderPath();
     QString filesFolderPath();
     void makeSurePathExsists(QString path);

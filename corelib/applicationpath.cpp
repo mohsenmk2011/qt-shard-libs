@@ -18,7 +18,12 @@ QString ApplicationPath::pictureLocationPath()
 
 QString ApplicationPath::imagesFolderPath()
 {
-    return applicationDataPath()+"/Images/";
+    return applicationDataPath()+imagesFolderUrl();
+}
+
+QString ApplicationPath::imagesFolderUrl()
+{
+    return "/Images/";
 }
 
 QString ApplicationPath::notifyimagesFolderPath()
