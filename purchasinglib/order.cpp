@@ -187,9 +187,11 @@ void Order::getPaymentResultFinished()
     QNetworkReply* r= convertToReply(sender());
     if(r->error()==QNetworkReply::NoError){
         setPaid(true);
+        emit paymentResultReceived(true);
     }
     else{
         showBadMessage(r->readAll());
+        emit paymentResultReceived(false);
     }
     qDebug()<<"reset the last order id that user tried for payment";
     ApplicationSettings as;

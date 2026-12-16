@@ -80,6 +80,7 @@ signals:
     void manualPaymentReceiptChanged();
 
     void deleteSucceed();
+    void paymentResultReceived(bool isPaid);
 
 private:
     int m_Id;
