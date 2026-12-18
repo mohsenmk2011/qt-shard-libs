@@ -34,15 +34,12 @@ void JooyaNetwork::setRequestHeaderType(HeaderContentTypes::HeaderContentTypesEn
 void JooyaNetwork::setRequestHeader(QString headerName,QString headerValue,HeaderContentTypes::HeaderContentTypesEnum headerContentType)
 {
     setRequestHeaderType(headerContentType);
-    qWarning()<<"heaer name=>"<<headerName;
     if(!(headerName.isNull()||headerName.isEmpty()))
     {
-        qInfo()<<"====[ set api Request Header ]====";
         m_Request.setRawHeader(headerName.toUtf8(),headerValue.toUtf8());
     }
     else
     {
-        qInfo()<<"====[ set current app Request Header ]====";
         if(loginInfo()->isLoggedIn()){
             QString token=loginInfo()->token();
             QString HeaderName="Authorization";
