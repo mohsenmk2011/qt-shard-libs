@@ -300,7 +300,8 @@ void User::onSignup()
         QJsonObject obj= jsonUtility()->convertToJsonObject(r->readAll());
         setUserId(obj.value("id").toString());
         emit signupSucceed(userId());
-        message()->setContent(obj.value("message").toString(),true);
+        message()->setBackColorGreen();
+        message()->setContent(obj.value("message").toString());
     }
     else {
         showMessage(r);

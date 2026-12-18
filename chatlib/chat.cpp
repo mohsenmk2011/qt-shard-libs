@@ -333,7 +333,7 @@ void Chat::onSaveFinished(){
         qDebug()<<"chatid=> "<<chatId();
         setChatId(obj.value("id").toString());
         qDebug()<<"chatid=> "<<chatId();
-        message()->setContent(obj.value("message").toString(),true);
+        message()->setContent(obj.value("message").toString());
     }
     else{
         showBadMessage(r->readAll());

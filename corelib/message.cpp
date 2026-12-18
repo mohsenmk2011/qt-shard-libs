@@ -2,7 +2,8 @@
 
 Message::Message(QObject *parent) : QObject(parent)
 {
-    m_BackColor="#4CAF50";
+    m_GreenBackColor = "#4CAF50";
+    m_RedBackColor = "#F44336";
     m_Content="";
     m_Visible=false;
     m_AutoHide=true;
@@ -28,9 +29,8 @@ QString Message::content()
     return m_Content;
 }
 
-void Message::setContent(QString c, bool okMessage)
+void Message::setContent(QString c)
 {
-    messageTimerTimeout();
     if(c.isNull()||c.isEmpty()){
         m_Content="پیام ارسال شده تهی است";
     }
@@ -39,12 +39,6 @@ void Message::setContent(QString c, bool okMessage)
         emit contentChanged();
     }
 
-    if(okMessage){
-        setBackColor("#4CAF50");
-    }
-    else {
-        setBackColor("#F44336");
-    }
     setVisible(true);
     if(autoHide()){
         if(m_Timer==nullptr){
@@ -98,10 +92,26 @@ void Message::setVisibelTime(int time)
     }
 }
 
+void Message::resetBackColor()
+{
+    setBackColorRed();
+}
+
+void Message::setBackColorGreen()
+{
+    setBackColor(m_GreenBackColor);
+}
+
+void Message::setBackColorRed()
+{
+    setBackColor(m_RedBackColor);
+}
+
 void Message::messageTimerTimeout(){
     if(m_Timer!=nullptr){
         m_Timer->stop();
     }
     m_Content="";
+    resetBackColor();
     setVisible(false);
 }

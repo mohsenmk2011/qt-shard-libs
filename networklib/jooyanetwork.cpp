@@ -334,11 +334,12 @@ void JooyaNetwork::showOkMessage(QString replyMessage)
     {
         if(replyMessage.isNull()||replyMessage.isEmpty())
         {
-            message()->setContent("پیام تهی است");
+            message()->setContent("پیام دریافت نشد");
         }
         else
         {
-            message()->setContent(removeQuotationMarks(replyMessage),true);
+            message()->setBackColorGreen();
+            message()->setContent(removeQuotationMarks(replyMessage));
         }
     }
     catch(int d)

@@ -23,7 +23,7 @@ public:
     void setBackColor(QString bc);
 
     QString content();
-    Q_INVOKABLE void setContent(QString c, bool okMessage=false);
+    void setContent(QString c);
 
     bool visible();
     void setVisible(bool v);
@@ -33,6 +33,11 @@ public:
 
     int visibelTime();
     void setVisibelTime(int time);
+
+    /// will set default color the back color
+    Q_INVOKABLE void resetBackColor();
+    Q_INVOKABLE void setBackColorGreen();
+    Q_INVOKABLE void setBackColorRed();
 
 signals:
     void backColorChanged();
@@ -47,6 +52,8 @@ public slots:
 private:
     QTimer* m_Timer;
     QString m_BackColor;
+    QString m_GreenBackColor;
+    QString m_RedBackColor;
     QString m_Content;
     bool m_Visible;
     bool m_AutoHide;
