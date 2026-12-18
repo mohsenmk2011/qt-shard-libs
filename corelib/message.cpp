@@ -8,7 +8,11 @@ Message::Message(QObject *parent) : QObject(parent)
     m_Visible=false;
     m_AutoHide=true;
     m_MessageVisibelTime=4500;
-    m_Timer=nullptr;
+    m_Timer=new QTimer(this);
+    m_Timer->setParent(this);
+    m_Timer->setInterval(m_MessageVisibelTime);
+    m_Timer->setSingleShot(true);
+    connect(m_Timer,SIGNAL(timeout()),this,SLOT(messageTimerTimeout()));
 }
 
 QString Message::backColor()
@@ -38,15 +42,10 @@ void Message::setContent(QString c)
         m_Content=c;
         emit contentChanged();
     }
-
+    setVisible(false);
     setVisible(true);
     if(autoHide()){
-        if(m_Timer==nullptr){
-            m_Timer=new QTimer(this);
-            m_Timer->setInterval(m_MessageVisibelTime);
-            m_Timer->setParent(this);
-            connect(m_Timer,SIGNAL(timeout()),this,SLOT(messageTimerTimeout()));
-        }
+        m_Timer->stop();
         m_Timer->start(visibelTime());
     }
 }
@@ -108,10 +107,6 @@ void Message::setBackColorRed()
 }
 
 void Message::messageTimerTimeout(){
-    if(m_Timer!=nullptr){
-        m_Timer->stop();
-    }
-    m_Content="";
     resetBackColor();
     setVisible(false);
 }
