@@ -16,6 +16,7 @@ endif()
 add_library(${PROJECT_NAME} SHARED
 
     androidservicemanager.cpp
+    banksmsparser.cpp
     currentapplicationhelper.cpp
     applicationpath.cpp
     applicationsettings.cpp
@@ -89,6 +90,7 @@ add_library(${PROJECT_NAME} SHARED
     applicationalarmsettingshelper.h
     applicationalarmsettingshelper.cpp
     alarmclasses.h
+    banksmsparser.h
     materialstyle.cpp
     apptypesregistrar.h
     apptypesregistrar.cpp
