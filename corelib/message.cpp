@@ -4,6 +4,7 @@ Message::Message(QObject *parent) : QObject(parent)
 {
     m_GreenBackColor = "#4CAF50";
     m_RedBackColor = "#F44336";
+    m_BackColor = m_RedBackColor;
     m_Content="";
     m_Visible=false;
     m_AutoHide=true;
