@@ -52,7 +52,7 @@ bool NotifyListModel::removeRows(int row, int count, const QModelIndex &parent)
 void NotifyListModel::addItem(Notify *n)
 {
     for (int i = 0; i < m_Notifies.count(); ++i) {
-        if(m_Notifies[i]->fileId()==n->fileId())
+        if(m_Notifies[i]->id()==n->id())
         {
             return;
         }
@@ -74,8 +74,8 @@ void NotifyListModel::removeItem()
     }
     for (int i = 0; i <rowCount() &&rowCount()>0; ++i) {
         qInfo()<<"i=> "<<i;
-        if(m_Notifies.at(i)->fileId()==n->fileId()){
-            qInfo()<<"at index "<<i<<"Was Found and id is "<<m_Notifies.at(i)->fileId();
+        if(m_Notifies.at(i)->id()==n->id()){
+            qInfo()<<"at index "<<i<<"Was Found and id is "<<m_Notifies.at(i)->id();
 
             beginRemoveRows(QModelIndex(),i,i);
             m_Notifies.removeAt(i);
@@ -83,7 +83,7 @@ void NotifyListModel::removeItem()
             break;
         }
         else {
-            qCritical()<<"at index "<<i<<"Was not Found and id is "<<m_Notifies.at(i)->fileId();
+            qCritical()<<"at index "<<i<<"Was not Found and id is "<<m_Notifies.at(i)->id();
         }
     }
 }

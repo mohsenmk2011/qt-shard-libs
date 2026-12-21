@@ -14,6 +14,7 @@ class UserImage : public ImageFile
     Q_PROPERTY(QDateTime date READ date WRITE setDate NOTIFY dateChanged)
     Q_PROPERTY(QString persianDate READ persianDate WRITE setPersianDate NOTIFY persianDateChanged)
     Q_PROPERTY(bool isDefault READ isDefault CONSTANT)
+    Q_PROPERTY(int id READ id WRITE setId NOTIFY idChanged FINAL)
 
 public:
     explicit UserImage(QObject *parent = nullptr);
@@ -33,16 +34,22 @@ public:
     void loadFromJson(QJsonObject obj);
     QJsonObject toJson() override;
     Q_INVOKABLE void resetImage();
+    int id() const;
+    void setId(int newId);
+
 signals:
     void dateChanged();
     void deleted();
     void persianDateChanged();
+
+    void idChanged();
 
 private slots:
     void deleteItemFinished();
 private:
     QDateTime m_Date;
     QString m_PersianDate;
+    int m_id;
 };
 
 #endif // USERIMAGE_H

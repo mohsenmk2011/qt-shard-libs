@@ -5,7 +5,6 @@ File::File(QObject *parent) : JooyaNetwork (parent)
     ApplicationPath u;
     setFolderPath(u.filesFolderPath());
     setImageName("");
-    setFileId(0);
     m_IsDownloaded=false;
     m_IsExists= false;
     m_isExistsInServer = true;
@@ -67,7 +66,11 @@ void File::setUrl(QUrl p)
         if(QFile::exists(m_Url.path())){
             setDownloadState(FileDownloadStates::FileDownloadStatesEnum::FileExists);
             qDebug()<<"file exists";
+            setIsExists(true);
             return;
+        }
+        else{
+            setIsExists(false);
         }
         qCritical()<<"file not exists";
     }
@@ -83,19 +86,6 @@ void File::setImageName(QString n)
     if(m_Name!=n){
         m_Name=n;
         emit imageNameChanged();
-    }
-}
-
-int File::fileId()
-{
-    return m_FileId;
-}
-
-void File::setFileId(int id)
-{
-    if(m_FileId!=id){
-        m_FileId=id;
-        emit fileIdChanged();
     }
 }
 
@@ -238,12 +228,12 @@ void File::setIsExists(bool isD)
 void File::download(bool useApiUrl, bool isFullUrl)
 {
     qDebug()<<"is going to download => "<<downloadLink();
-    if(!isExistsInServer())
-    {
-        qInfo()<<"file is not exists in server so don't need to download it";
-        setDownloadState(FileDownloadStates::FileDownloadStatesEnum::FileNotFound);
-        return;
-    }
+    // if(!isExistsInServer())
+    // {
+    //     qInfo()<<"file is not exists in server so don't need to download it";
+    //     setDownloadState(FileDownloadStates::FileDownloadStatesEnum::FileNotFound);
+    //     return;
+    // }
     if(downloadState()==FileDownloadStates::FileDownloadStatesEnum::Started)
     {
         qDebug()<<"download is started -> return";
@@ -254,7 +244,7 @@ void File::download(bool useApiUrl, bool isFullUrl)
         qDebug()<<"is downloaing the file and not finished yet";
         return;
     }
-    if(QFile::exists(url().path())){
+    if(isExists()){
         setDownloadState(FileDownloadStates::FileDownloadStatesEnum::FileExists);
         qDebug()<<"the file exists -> return";
         return;
@@ -467,6 +457,8 @@ void File::onUpload()
     if(r->error()==QNetworkReply::NoError){
         qInfo()<<"with no error";
         setUploadStatus(FileUploadStatus::FileUploadStatusEnum::Succeed);
+        setIsExistsInServer(true);
+        setIsExists(false);
     }
     else{
         qCritical()<<"with error";

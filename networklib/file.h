@@ -20,7 +20,6 @@ class File : public JooyaNetwork
     Q_PROPERTY(QString downloadLink READ downloadLink WRITE setDownloadLink NOTIFY downloadLinkChanged)
     Q_PROPERTY(QUrl url READ url WRITE setUrl NOTIFY urlChanged)
     Q_PROPERTY(QString imageName READ imageName WRITE setImageName NOTIFY imageNameChanged)
-    Q_PROPERTY(int fileId READ fileId WRITE setFileId NOTIFY fileIdChanged)
 
     Q_PROPERTY(qint64 bytesSent READ bytesSent WRITE setBytesSent NOTIFY bytesSentChanged)
     Q_PROPERTY(qint64 bytesTotal READ bytesTotal WRITE setBytesTotal NOTIFY bytesTotalChanged)
@@ -48,9 +47,6 @@ public:
 
     QString imageName();
     void setImageName(QString n);
-
-    int fileId();
-    void setFileId(int id);
 
     qint64 bytesSent();
     void setBytesSent(qint64 t);
@@ -99,7 +95,6 @@ signals:
  void downloadLinkChanged();
  void urlChanged();
  void imageNameChanged();
- void fileIdChanged();
  void upDownRatioChanged();
  void folderPathChanged();
  void extChanged();
@@ -123,7 +118,6 @@ private:
     QString m_DowloadLink;
     QUrl m_Url;
     QString m_Name;
-    int m_FileId;
     qint64 m_BytesSent;
     qint64 m_BytesTotal;
     float m_UpDownRatio;

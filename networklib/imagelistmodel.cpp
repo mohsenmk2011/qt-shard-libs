@@ -79,13 +79,13 @@ void ImageListModel::addImage(ImageFile *u)
 
 ImageFile *ImageListModel::getNewImage()
 {
-    return getImage(0);
+    return getImage("");
 }
 
-ImageFile *ImageListModel::getImage(int fileId)
+ImageFile *ImageListModel::getImage(QString fileUrl)
 {
     for (int i = 0; i < rowCount(); ++i) {
-        if(m_List.at(i)->fileId()==fileId){
+        if(m_List.at(i)->url().toString()==fileUrl){
             return m_List.at(i);
         }
     }
@@ -103,7 +103,7 @@ void ImageListModel::imageDeleted()
     ImageFile *b=qobject_cast<ImageFile*>(sender());
     int c=rowCount();
     for (int i = 0; i <c&&rowCount()>0; ++i) {
-        if(m_List.at(i)->fileId()==b->fileId()){
+        if(m_List.at(i)->url().toString()==b->url()){
             beginRemoveRows(QModelIndex(),i,i);
             m_List.removeAt(i);
             endRemoveRows();

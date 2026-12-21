@@ -100,13 +100,13 @@ void UserImageListModel::insert(UserImage *u, int index)
 
 bool UserImageListModel::deleteItem()
 {
-    int id=qobject_cast<UserImage*>(sender())->fileId();
+    int id=qobject_cast<UserImage*>(sender())->id();
     int c=rowCount();
     if(c<=0){
         return  true;
     }
     for (int i = 0; i <c&&rowCount()>0 ; ++i) {
-        if(m_List.at(i)->fileId()==id){
+        if(m_List.at(i)->id()==id){
             beginRemoveRows(QModelIndex(),i,i);
             m_List.removeAt(i);
             endRemoveRows();

@@ -14,7 +14,7 @@ public:
         Succeed=2,
         Started=3,
         ErrorInSaving=4,
-        FileExists=5,
+        FileExists = 5,
         IsDownloading=6,
         FileNotFound = 7,
     };

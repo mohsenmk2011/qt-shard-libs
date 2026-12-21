@@ -205,22 +205,22 @@ void Notify::load(int id)
 
 void Notify::deleteItem()
 {
-    qInfo()<<"fileId=> "<<fileId();
-    if(fileId()<=0){
+    qInfo()<<"id=> "<<id();
+    if(id()<=0){
         qInfo()<<"emit deleteSucceed() and return;";
         emit deleteSucceed();
         return;
     }
     setIsProcssing(true);
-    QNetworkReply* r=deleteRequest("api/Notify/"+QString::number(fileId()));
+    QNetworkReply* r=deleteRequest("api/Notify/"+QString::number(id()));
     connect(r,SIGNAL(finished()),this,SLOT(onDeleteItemFinished()));
 }
 
 void Notify::loadKeywords()
 {
-    qInfo()<<"=>Loading Keywords of Notify(id="<<fileId()<<")";
+    qInfo()<<"=>Loading Keywords of Notify(id="<<id()<<")";
     setIsProcssing(true);
-    QNetworkReply*r =getRequest("api/Notify/Keywords/"+QString::number(fileId()));
+    QNetworkReply*r =getRequest("api/Notify/Keywords/"+QString::number(id()));
     connect(r,SIGNAL(finished()),this,SLOT(loadKeywordsFinished()));
 }
 
@@ -229,7 +229,7 @@ void Notify::addKeyword(int keywordId)
     qInfo()<<"=>Is Adding Keyword To Notify";
     setIsProcssing(true);
     m_SelectedKeyword=m_Keywords.find(keywordId);
-    QNetworkReply* r=getRequest(QString("api/Notify/AddKeyword/%1?keywordId=%2").arg(fileId()).arg(keywordId));
+    QNetworkReply* r=getRequest(QString("api/Notify/AddKeyword/%1?keywordId=%2").arg(id()).arg(keywordId));
     connect(r,SIGNAL(finished()),this,SLOT(addKeywordFinished()));
 }
 
@@ -238,7 +238,7 @@ void Notify::removeKeyword(int keywordId)
     qInfo()<<"=>Is Removing Keyword To Notify";
     setIsProcssing(true);
     m_SelectedKeyword=m_Keywords.find(keywordId);
-    QNetworkReply* r=getRequest(QString("api/Notify/RemoveKeyword/%1?keywordId=%2").arg(fileId()).arg(keywordId));
+    QNetworkReply* r=getRequest(QString("api/Notify/RemoveKeyword/%1?keywordId=%2").arg(id()).arg(keywordId));
     connect(r,SIGNAL(finished()),this,SLOT(removeKeywordFinished()));
 }
 
@@ -310,7 +310,7 @@ void Notify::reSetType(QString t)
 
 void Notify::loadFromJson(QJsonObject obj)
 {
-    setFileId(obj.value("id").toInt());
+    setId(obj.value("id").toInt());
     setType(static_cast<NotificationTypes::NotificationTypesEnum>(obj.value("type").toInt()));
     setTitle(obj.value("title").toString());
     setDescription(obj.value("description").toString());
@@ -331,8 +331,9 @@ void Notify::onSaveFinished()
     QNetworkReply* r=convertToReply(sender());
     if(r->error()==QNetworkReply::NoError){
         QJsonObject obj= jsonUtility()->convertToJsonObject(r->readAll());
-        setFileId(obj.value("id").toInt());
-        message()->setContent(obj.value("message").toString(),true);
+        setId(obj.value("id").toInt());
+        message()->setBackColorGreen();
+        message()->setContent(obj.value("message").toString());
     }
     else {
         showMessage(r);
@@ -356,7 +357,7 @@ void Notify::reqLoadFinished()
 
 bool Notify::isFeildsValid()
 {    
-    //    if(fileId()==0){
+    //    if(Id()==0){
     //        if(m_ImageBytes.isNull()||m_ImageBytes.isEmpty())
     //        {
     //            message()->setContent("عکسی را انتخاب کنید");
@@ -390,7 +391,7 @@ bool Notify::isFeildsValid()
 
 QJsonObject Notify::readFeilds(){
     QJsonObject obj;
-    obj.insert("id",fileId());
+    obj.insert("id",id());
     obj.insert("title",title());
     obj.insert("description",description());
     obj.insert("visible",visible());
@@ -436,4 +437,17 @@ void Notify::resetDateToNow()
 void Notify::resetEndDateToNow()
 {
     setEndDate(QDateTime::currentDateTime());
+}
+
+int Notify::id() const
+{
+    return m_id;
+}
+
+void Notify::setId(int newId)
+{
+    if (m_id == newId)
+        return;
+    m_id = newId;
+    emit idChanged();
 }

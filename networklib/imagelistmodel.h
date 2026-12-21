@@ -25,7 +25,7 @@ public:
     void addImage(ImageFile* u);
     /// if there is an empty or default image will returns it else returns nullptr
     ImageFile* getNewImage();
-    ImageFile* getImage(int fileId);
+    ImageFile* getImage(QString fileUrl);
     QList<ImageFile*> getList();
 signals:
     void scrolledToEnd() const;

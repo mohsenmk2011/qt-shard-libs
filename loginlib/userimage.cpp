@@ -14,7 +14,7 @@ UserImage::UserImage(QObject *parent) : ImageFile(parent)
 UserImage::UserImage(int id, QDateTime date,QString link):UserImage()
 {
     setDate(date);
-    setFileId(id);
+    setId(id);
     setDownloadLink(link);
     setImageName(QString::number(id));
     setUrl(QUrl::fromLocalFile(folderPath()+imageName()+ext()));
@@ -34,8 +34,8 @@ void UserImage::loadFromJson(QJsonObject obj)
     else {
         qInfo()<<"json image is not null";
     }
-    setFileId(obj.value("id").toInt());
-    setImageName(QString::number(fileId()));
+    setId(obj.value("id").toInt());
+    setImageName(QString::number(id()));
     setDownloadLink(obj.value("url").toString());
     setPersianDate(obj.value("persianDate").toString());
     setDate(m_DateTimeUtility.toDateTime(obj.value("date").toString()));
@@ -44,8 +44,8 @@ void UserImage::loadFromJson(QJsonObject obj)
 QJsonObject UserImage::toJson()
 {
     QJsonObject obj;
-    obj.insert("id",fileId());
-    obj.insert("name",fileId());
+    obj.insert("id",id());
+    obj.insert("name",id());
     obj.insert("url",downloadLink());
     obj.insert("date",m_DateTimeUtility.fromDateTime(date()));
     obj.insert("persianDate",persianDate());
@@ -54,7 +54,7 @@ QJsonObject UserImage::toJson()
 
 void UserImage::resetImage()
 {
-    setFileId(0);
+    setId(0);
     setImageName("");
     setDownloadLink("");
     setPersianDate("");
@@ -64,11 +64,11 @@ void UserImage::resetImage()
 
 void UserImage::deleteItem()
 {
-    if(fileId()<=0){
+    if(id()<=0){
         return;
     }
     setIsProcssing(true);
-    QNetworkReply* r=deleteRequest(QString("api/User/DeleteImage/%1").arg(fileId()));
+    QNetworkReply* r=deleteRequest(QString("api/User/DeleteImage/%1").arg(id()));
     connect(r,SIGNAL(finished()),this,SLOT(deleteItemFinished()));
 }
 
@@ -115,3 +115,16 @@ void UserImage::setPersianDate(QString d)
     }
 }
 
+
+int UserImage::id() const
+{
+    return m_id;
+}
+
+void UserImage::setId(int newId)
+{
+    if (m_id == newId)
+        return;
+    m_id = newId;
+    emit idChanged();
+}

@@ -19,6 +19,7 @@
 class Notify : public ImageFile
 {
     Q_OBJECT
+    Q_PROPERTY(int id READ id WRITE setId NOTIFY idChanged FINAL)
     Q_PROPERTY(KeywordTypeListModel* keywords READ keywords CONSTANT)
     Q_PROPERTY(Keyword* selectedKeyword READ selectedKeyword WRITE setSelectedKeyword/* NOTIFY selectedKeywordChanged*/)
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
@@ -94,6 +95,9 @@ public:
     /// will set current date time to end date
     Q_INVOKABLE void resetEndDateToNow();
 
+    int id() const;
+    void setId(int newId);
+
 signals:
     void titleChanged();
     void descriptionChanged();
@@ -107,6 +111,8 @@ signals:
     void moreInfoLinkChanged();
     void deleteSucceed();
     void typeChanged();
+
+    void idChanged();
 
 private slots:
     void onSaveFinished();
@@ -134,6 +140,7 @@ private:
     bool isFeildsValid();
     QJsonObject readFeilds();
     void reSetType(QString t);
+    int m_id;
 };
 
 #endif // APPINTRODUCE_H

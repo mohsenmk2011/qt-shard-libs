@@ -5,7 +5,16 @@ ImageFile::ImageFile(QObject *parent) : File(parent)
     setExt("jpg");
     ApplicationPath u;
     setFolderPath(u.imagesFolderPath());
-    setImageName("deufalt_image_name");
+    // random unique name
+    setImageName(QUuid::createUuid().toString(QUuid::Id128));
+    setDownloadLink(u.imagesFolderUrl()+imageName()+"."+ext());
+
+    qDebug()<< "rando image path => "<< QUrl::fromLocalFile(u.randomImagePath());
+    qDebug()<< "image name  => "<< imageName();
+    qDebug()<< "url  => "<< url();
+    qDebug()<<"downloadLink => "<<downloadLink();
+    qDebug()<<"folder path => "<<folderPath();
+
 }
 
 int ImageFile::width()
@@ -40,23 +49,26 @@ QJsonObject ImageFile::toJson()
     ImageUtility iu;
     iu.loadFromPath(url());
     QJsonObject obj;
-    obj.insert("id",fileId());
     obj.insert("imageBase64",iu.base64Img());
-    obj.insert("imageUrl",downloadLink());
+    obj.insert("image",downloadLink());
     return obj;
 }
 
 void ImageFile::fromJson(QJsonObject obj)
 {
-    setFileId(obj.value("id").toInt());
-    setDownloadLink(obj.value("imageUrl").toString());
-    setImageName(obj.value("imageName").toString());
+    // todo :fix here,
+    QString imageLinkOnserver = obj.value("image").toString();
+    /// download link is created by random name so should not set to null
+    if(!(imageLinkOnserver.isNull()||imageLinkOnserver.isEmpty()))
+    {
+        setDownloadLink(imageLinkOnserver);
+    }
     setIsExistsInServer(obj.value("isImageExistes").toBool());
 }
 
 QNetworkReply *ImageFile::uploadImage()
 {
-    qDebug()<<"is going to upload the image => ";
+    qDebug()<<"is going to upload this image =>(base64 and download link) "<<downloadLink();
     QNetworkReply* r = File::upload("api/File/SaveImage",toJson());
     if(r==nullptr)
     {
@@ -87,8 +99,13 @@ void ImageFile::onUploadImage()
 QNetworkReply *ImageFile::deleteImage()
 {
     qDebug()<<"is going to delete the image => ";
+    if(uploadStatus() == FileUploadStatus::FileUploadStatusEnum::Faild ||uploadStatus() == FileUploadStatus::FileUploadStatusEnum::NotStarted)
+    {
+        setUrl(QUrl());
+        return nullptr;
+    }
     QJsonObject obj;
-    obj.insert("imageUrl",downloadLink());
+    obj.insert("image",downloadLink());
     QNetworkReply* r = postRequest("api/File/DeleteImage",obj);
     connect(r,&QNetworkReply::finished,this,&ImageFile::deleteImageFinished);
     return r;
@@ -109,4 +126,5 @@ void ImageFile::deleteImageFinished()
     {
         qCritical()<<"delete image finished with error";
     }
+    showMessage(r);
 }

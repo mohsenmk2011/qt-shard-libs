@@ -24,6 +24,7 @@ public:
 
     Q_INVOKABLE QNetworkReply* uploadImage();
     Q_INVOKABLE QNetworkReply* deleteImage();
+
 signals:
     void widthChanged();
     void heightChanged();
