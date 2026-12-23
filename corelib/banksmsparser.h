@@ -12,14 +12,23 @@
 ///
 struct BankSmsFields
 {
-    qlonglong amount = -1;          /// withdrawal amount in the sms, -1 = not found
+    qlonglong amount = -1;          /// transaction amount in the sms, -1 = not found
     QDateTime dateTime;             /// Jalali date+time of the sms converted to QDateTime, invalid = not found
     QString card4LastNumber;        /// last 4 digits of the card, empty = not found
 
-    /// true only when all three fields were found -> caller may fill the receipt
+    /// true when the two fields every bank sms carries were found -> caller may fill the receipt.
+    /// card4LastNumber is NOT required here: bki deposit / subsidy / dividend sms
+    /// ("واریز یارانه 3,000,000", "سود ... سهام عدالت ...") have no card line at all,
+    /// only a reference number, so demanding 4 digits threw away a perfectly good amount.
     bool complete() const
     {
-        return amount > 0 && dateTime.isValid() && card4LastNumber.length() == 4;
+        return amount > 0 && dateTime.isValid();
+    }
+
+    /// true when the card line is there too, for callers that need it
+    bool hasCard() const
+    {
+        return card4LastNumber.length() == 4;
     }
 };
 
@@ -38,8 +47,18 @@ public:
     static BankSmsFields parse(const QString &smsText);
 
 private:
-    /// strips ZWNJ and maps Persian/Arabic digits (۰-۹ / ٠-٩) to Latin digits
+    /// strips ZWNJ/LRM/RLM/tatweel, maps Persian/Arabic digits to Latin digits,
+    /// folds Arabic ي/ك into Persian ی/ک and normalizes newlines to \n
     static QString normalize(const QString &smsText);
+
+    /// words that mark a line as carrying the transaction amount (مانده is not one of them)
+    static QStringList amountKeywords();
+
+    /// the amount of a single sms line, -1 when the line holds no usable number
+    static qlonglong amountFromLine(const QString &rawLine);
+
+    /// last 4 card digits from کارت8184* / masked forms, empty when the sms has no card line
+    static QString card4FromText(const QString &normalized);
 
     // ---------- per bank parsers (run on the normalized text) ----------
     /// Bank Melli Iran (bki.ir): برداشت40,000,000 / 050927-19:31 / کارت8184*
