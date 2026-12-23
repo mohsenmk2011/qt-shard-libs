@@ -6,6 +6,23 @@
 #include <QRegularExpression>
 
 ///
+/// \brief BankSmsType
+/// Which kind of transaction the sms carries. Mirrors SmsType::SmsTypeEnum
+/// in currentapplib (corelib cannot include currentapplib, so it owns its
+/// own copy of the values; Sms maps one onto the other 1:1).
+///
+enum class BankSmsType : unsigned int
+{
+    Unknown = 9999,
+    Deposit = 0,     /// واریز
+    Withdraw = 1,    /// برداشت
+    Purchase = 2,    /// خرید
+    Transfer = 3,    /// کارت به کارت
+    Profit = 4,      /// سود
+    Refund = 5,      /// برگشت وجه
+};
+
+///
 /// \brief BankSmsFields
 /// The three fields a bank SMS can fill on a payment receipt.
 /// amount <= 0 means "not found" EXCEPT the negative transaction amounts mehr /
@@ -16,6 +33,7 @@ struct BankSmsFields
     qlonglong amount = -1;          /// transaction amount in the sms, -1 = not found
     QDateTime dateTime;             /// Jalali date+time of the sms converted to QDateTime, invalid = not found
     QString card4LastNumber;        /// last 4 digits of the card, empty = not found
+    BankSmsType type = BankSmsType::Unknown; /// which transaction the sms carries
 
     /// true when the two fields every bank sms carries were found -> caller may fill the receipt.
     /// amount may be NEGATIVE: mehr / pasargad withdrawals carry the sign on the
@@ -61,6 +79,8 @@ private:
 
     /// the amount of a single sms line, -1 when the line holds no usable number
     static qlonglong amountFromLine(const QString &rawLine);
+    /// which transaction the keyword on the line marks, Unknown when none
+    static BankSmsType typeFromLine(const QString &line);
 
     /// the SIGNED amount of a line where the sign rides on the number
     /// ("1,980,000+" deposit / "-661,000" withdraw); -1 when no number found

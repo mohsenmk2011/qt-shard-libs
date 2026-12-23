@@ -187,6 +187,30 @@ QStringList BankSmsParser::amountKeywords()
     return words;
 }
 
+//==============================[ sms type from a line ]====================================
+// which transaction the keyword on the amount line marks. checked longest
+// first so "کارت به کارت" wins over the generic words inside it.
+BankSmsType BankSmsParser::typeFromLine(const QString &line)
+{
+    static const QVector<QPair<QString,BankSmsType>> pairs = {
+        {QStringLiteral("کارت به کارت"), BankSmsType::Transfer},
+        {QStringLiteral("برداشت"),       BankSmsType::Withdraw},
+        {QStringLiteral("خرید"),         BankSmsType::Purchase},
+        {QStringLiteral("پرداخت"),       BankSmsType::Purchase},
+        {QStringLiteral("واریز"),        BankSmsType::Deposit},
+        {QStringLiteral("برگشت"),        BankSmsType::Refund},
+        {QStringLiteral("حواله"),        BankSmsType::Transfer},
+        {QStringLiteral("سود"),          BankSmsType::Profit},
+        {QStringLiteral("تسویه"),        BankSmsType::Profit},
+    };
+    for(const auto &pair : pairs)
+    {
+        if(line.contains(pair.first, Qt::CaseInsensitive))
+            return pair.second;
+    }
+    return BankSmsType::Unknown;
+}
+
 //==============================[ amount from a line ]====================================
 qlonglong BankSmsParser::amountFromLine(const QString &rawLine)
 {
@@ -302,6 +326,7 @@ BankSmsFields BankSmsParser::parseBki(const QString &normalized)
         if(amount > 0)
         {
             fields.amount = amount;
+            fields.type = typeFromLine(line);
             break;
         }
     }
@@ -331,7 +356,8 @@ BankSmsFields BankSmsParser::parseBki(const QString &normalized)
 
     qDebug()<<"BankSmsParser::parseBki => amount "<<fields.amount
             <<" dateTime "<<fields.dateTime
-            <<" card4 "<<fields.card4LastNumber;
+            <<" card4 "<<fields.card4LastNumber
+            <<" type "<<int(fields.type);
     return fields;
 }
 
@@ -381,7 +407,14 @@ BankSmsFields BankSmsParser::parseMehr(const QString &normalized)
                 if(ok && value > 0)
                 {
                     if(sign.contains(QLatin1Char('-')))
+                    {
                         value = -value;
+                        fields.type = BankSmsType::Withdraw;
+                    }
+                    else
+                    {
+                        fields.type = BankSmsType::Deposit;
+                    }
                     // a + in front AND behind would be corrupt text; +/- alone is fine
                     fields.amount = value;
                 }
@@ -397,7 +430,8 @@ BankSmsFields BankSmsParser::parseMehr(const QString &normalized)
 
     qDebug()<<"BankSmsParser::parseMehr => amount "<<fields.amount
             <<" dateTime "<<fields.dateTime
-            <<" card4 "<<fields.card4LastNumber;
+            <<" card4 "<<fields.card4LastNumber
+            <<" type "<<int(fields.type);
     return fields;
 }
 
@@ -442,7 +476,18 @@ BankSmsFields BankSmsParser::parsePasargad(const QString &normalized)
                 bool ok = false;
                 qlonglong value = digits.toLongLong(&ok);
                 if(ok && value > 0)
-                    fields.amount = m.captured(1) == QLatin1String("-") ? -value : value;
+                {
+                    if(m.captured(1) == QLatin1String("-"))
+                    {
+                        fields.amount = -value;
+                        fields.type = BankSmsType::Withdraw;
+                    }
+                    else
+                    {
+                        fields.amount = value;
+                        fields.type = BankSmsType::Deposit;
+                    }
+                }
             }
         }
         if(!fields.dateTime.isValid())
@@ -468,7 +513,8 @@ BankSmsFields BankSmsParser::parsePasargad(const QString &normalized)
 
     qDebug()<<"BankSmsParser::parsePasargad => amount "<<fields.amount
             <<" dateTime "<<fields.dateTime
-            <<" card4 "<<fields.card4LastNumber;
+            <<" card4 "<<fields.card4LastNumber
+            <<" type "<<int(fields.type);
     return fields;
 }
 
@@ -484,6 +530,7 @@ BankSmsFields BankSmsParser::parseKeshavarzi(const QString &normalized)
     QRegularExpression reDateTime(QStringLiteral("(\\d{6})-(\\d{1,2}):(\\d{2})"));
     QRegularExpression reBareAmount(QStringLiteral("^\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*$"));
     bool pendingAmountLine = false;
+    QString m_pendingKeywordLine;
 
     const QStringList lines = normalized.split(QChar('\n'));
     const QStringList keywords = amountKeywords();
@@ -511,11 +558,13 @@ BankSmsFields BankSmsParser::parseKeshavarzi(const QString &normalized)
                 if(amount > 0)
                 {
                     fields.amount = amount;
+                    fields.type = typeFromLine(line);
                     continue;
                 }
                 // ... or on the NEXT non-balance line: remember and pick it up
                 // after this loop iteration via the bare amount check below
                 pendingAmountLine = true;
+                m_pendingKeywordLine = line;
                 continue;
             }
             if(pendingAmountLine && !line.contains(QStringLiteral("مانده")))
@@ -528,7 +577,10 @@ BankSmsFields BankSmsParser::parseKeshavarzi(const QString &normalized)
                     bool ok = false;
                     qlonglong amount = digits.toLongLong(&ok);
                     if(ok && amount > 0)
+                    {
                         fields.amount = amount;
+                        fields.type = typeFromLine(m_pendingKeywordLine);
+                    }
                 }
                 pendingAmountLine = false;
             }
@@ -545,6 +597,7 @@ BankSmsFields BankSmsParser::parseKeshavarzi(const QString &normalized)
 
     qDebug()<<"BankSmsParser::parseKeshavarzi => amount "<<fields.amount
             <<" dateTime "<<fields.dateTime
-            <<" card4 "<<fields.card4LastNumber;
+            <<" card4 "<<fields.card4LastNumber
+            <<" type "<<int(fields.type);
     return fields;
 }
