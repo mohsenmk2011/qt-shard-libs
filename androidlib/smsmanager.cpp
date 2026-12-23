@@ -33,3 +33,36 @@ void SmsManager::registerNativesMethod()
     env->DeleteLocalRef(objectClass);
 #endif
 }
+
+//==============================[ read inbox page ]====================================
+QString SmsManager::readInbox(const QString &senderIdsCsv, int skip, int count)
+{
+#if defined(Q_OS_ANDROID)
+    QJniEnvironment env;
+    QString className = PackageInfoManager::getPackageName()+"SmsManager";
+    QJniObject result = QJniObject::callStaticObjectMethod(
+                className.toUtf8(),
+                "readInbox",
+                "(Landroid/content/Context;Ljava/lang/String;II)Ljava/lang/String;",
+                QNativeInterface::QAndroidApplication::context().object(),
+                QJniObject::fromString(senderIdsCsv).object<jstring>(),
+                skip,
+                count);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        qWarning()<<"readInbox: java side threw an exception";
+        return "[]";
+    }
+    if (!result.isValid()) {
+        qWarning()<<"readInbox: no result from java side";
+        return "[]";
+    }
+    QString rows = result.toString();
+    qDebug()<<"readInbox skip="<<skip<<"count="<<count<<"->"<<rows.length()<<" chars of json";
+    return rows;
+#else
+    // desktop builds have no sms inbox
+    qDebug()<<"readInbox is not available on this platform";
+    return "[]";
+#endif
+}
