@@ -6,7 +6,7 @@
 #include <persiandatetime.h>
 
 //==============================[ parse ]====================================
-BankSmsFields BankSmsParser::parse(const QString &smsText)
+BankSmsFields BankSmsParser::parse(const QString &smsText, const QString &senderId)
 {
     BankSmsFields fields;
     if(smsText.isNull() || smsText.isEmpty())
@@ -16,16 +16,94 @@ BankSmsFields BankSmsParser::parse(const QString &smsText)
     }
 
     QString text = normalize(smsText);
+    QString sender = normalize(senderId).toLower();
 
-    // ---------- bank registry: token -> parser ----------
-    // one entry per bank; every bank sms carries a token somewhere in the text
+    // ---------- bank registry ----------
+    // sender id first: it is what the server gave us, far more stable than
+    // anything in the text. text tokens stay as the fallback for rows that
+    // were read before senderId existed.
+    if(sender.contains("qmehriran") || sender.contains("mehr"))
+    {
+        return parseMehr(text);
+    }
+    if(sender.contains("pasargad"))
+    {
+        return parsePasargad(text);
+    }
+    if(sender.contains("keshavarzi"))
+    {
+        return parseKeshavarzi(text);
+    }
+
+    // text token fallback: one entry per bank; every bank sms carries a
+    // token somewhere in the text
     if(text.contains("bki", Qt::CaseInsensitive))
     {
         return parseBki(text);
     }
 
-    qDebug()<<"BankSmsParser: no parser matched this sms => "<<text;
+    qDebug()<<"BankSmsParser: no parser matched this sms (senderId" <<senderId<<") => "<<text;
     return fields;
+}
+
+//==============================[ signed amount from a line ]====================================
+// mehr / pasargad put the sign on the number itself: "1,980,000+" / "-661,000"
+// deposit (+) keeps its positive value, withdraw (-) comes back negative.
+qlonglong BankSmsParser::signedAmountFromLine(const QString &rawLine)
+{
+    QRegularExpression reSigned(QStringLiteral("([+-]?)\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d+)"));
+    QRegularExpressionMatchIterator it = reSigned.globalMatch(rawLine);
+    qlonglong best = -1;
+    while(it.hasNext())
+    {
+        QRegularExpressionMatch m = it.next();
+        QString digits = m.captured(2);
+        digits.remove(QLatin1Char(','));
+        digits.remove(QLatin1Char('.'));
+        bool ok = false;
+        qlonglong value = digits.toLongLong(&ok);
+        if(!ok || value <= 0)
+            continue;
+        if(m.captured(1) == QLatin1String("-"))
+            value = -value;
+        best = value;
+    }
+    return best;
+}
+
+//==============================[ jalali date+time from a match ]====================================
+// shared by every parser; accepts both capture layouts:
+//   3 groups: (yymmdd) (hh) (mm)   -> bki / keshavarzi "050927-19:31"
+//   5 groups: (yy|yyyy) (mm) (dd) (hh) (mm) -> mehr "1405/10/1-20:10"
+QDateTime BankSmsParser::dateTimeFromMatch(const QRegularExpressionMatch &m, bool twoDigitYear)
+{
+    if(!m.hasMatch())
+        return QDateTime();
+
+    int year, mm, dd, hour, minute;
+    if(m.lastCapturedIndex() == 3)
+    {
+        QString datePart = m.captured(1);
+        hour = m.captured(2).toInt();
+        minute = m.captured(3).toInt();
+        int yy = datePart.mid(0, 2).toInt();
+        mm = datePart.mid(2, 2).toInt();
+        dd = datePart.mid(4, 2).toInt();
+        year = (twoDigitYear && yy < 100) ? 1400 + yy : yy;
+    }
+    else
+    {
+        year = m.captured(1).toInt();
+        mm = m.captured(2).toInt();
+        dd = m.captured(3).toInt();
+        hour = m.captured(4).toInt();
+        minute = m.captured(5).toInt();
+        if(twoDigitYear && year < 100)
+            year += 1400;
+    }
+
+    PersianDateTime pdt(year, mm, dd, hour, minute, 0);
+    return pdt.date();
 }
 
 //==============================[ normalize ]====================================
@@ -252,6 +330,220 @@ BankSmsFields BankSmsParser::parseBki(const QString &normalized)
     fields.card4LastNumber = card4FromText(normalized);
 
     qDebug()<<"BankSmsParser::parseBki => amount "<<fields.amount
+            <<" dateTime "<<fields.dateTime
+            <<" card4 "<<fields.card4LastNumber;
+    return fields;
+}
+
+//=============================[ mehr (B.QMEHRIRAN) ]====================================
+// samples this must read:
+//   ‪300328837965‬
+//   1,980,000+
+//   1405/10/1-20:10
+//   مانده:387,794,118
+//
+//   ‪300328837965‬
+//   1,000,000-
+//   1405/10/2-11:56
+//   مانده:362,159,618
+// line layout: account ref / signed amount / jalali date-time / balance.
+// the transaction amount is the number with a sign: the account ref line is a
+// bare LRM-wrapped number (no sign) and the balance line is unsigned too, so
+// only a line whose number carries + or - is the transaction.
+// no card line exists in these sms, card4LastNumber stays empty on purpose.
+BankSmsFields BankSmsParser::parseMehr(const QString &normalized)
+{
+    BankSmsFields fields;
+
+    // a line that holds ONLY a signed number: optional sign, grouped/plain
+    // digits, optional trailing sign. the account ref has no sign, the
+    // balance has no sign -> both rejected by the sign requirement.
+    QRegularExpression reSignedOnly(QStringLiteral("^\\s*([+-])?\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*([+-])?\\s*$"));
+    QRegularExpression reDateTime(QStringLiteral("(\\d{4})/(\\d{1,2})/(\\d{1,2})-(\\d{1,2}):(\\d{2})"));
+
+    const QStringList lines = normalized.split(QChar('\n'));
+    for(const QString &rawLine : lines)
+    {
+        QString line = rawLine.trimmed();
+        if(line.isEmpty())
+            continue;
+
+        if(fields.amount == -1)
+        {
+            QRegularExpressionMatch m = reSignedOnly.match(line);
+            if(m.hasMatch())
+            {
+                QString sign = m.captured(1) + m.captured(3);
+                QString digits = m.captured(2);
+                digits.remove(QLatin1Char(','));
+                bool ok = false;
+                qlonglong value = digits.toLongLong(&ok);
+                if(ok && value > 0)
+                {
+                    if(sign.contains(QLatin1Char('-')))
+                        value = -value;
+                    // a + in front AND behind would be corrupt text; +/- alone is fine
+                    fields.amount = value;
+                }
+            }
+        }
+        if(!fields.dateTime.isValid())
+        {
+            QRegularExpressionMatch m = reDateTime.match(line);
+            if(m.hasMatch())
+                fields.dateTime = dateTimeFromMatch(m, false);
+        }
+    }
+
+    qDebug()<<"BankSmsParser::parseMehr => amount "<<fields.amount
+            <<" dateTime "<<fields.dateTime
+            <<" card4 "<<fields.card4LastNumber;
+    return fields;
+}
+
+//=============================[ pasargad (B.Pasargad) ]====================================
+// samples this must read:
+//   777.888.22295844.1
+//   +1,980,000
+//   10/01_11:14
+//   مانده: 99,537,695
+//
+//   777.888.22295844.1
+//   -661,000
+//   10/02_13:25
+//   مانده: 98,876,695
+// line layout: dot separated account ref / signed amount / mm/dd_hh:mm / balance.
+// the account ref is dots between digits, which would otherwise read as "+1"
+// style fragments; the date has NO year so the current jalali year is assumed.
+// no card line exists in these sms, card4LastNumber stays empty on purpose.
+BankSmsFields BankSmsParser::parsePasargad(const QString &normalized)
+{
+    BankSmsFields fields;
+
+    // transaction amount line: sign REQUIRED, no dot separated fragments
+    // (a leading/trailing dot inside the number is not a sign)
+    QRegularExpression reSignedOnly(QStringLiteral("^\\s*([+-])\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*$"));
+    QRegularExpression reDateTime(QStringLiteral("(\\d{1,2})/(\\d{1,2})_(\\d{1,2}):(\\d{2})"));
+
+    const QStringList lines = normalized.split(QChar('\n'));
+    for(const QString &rawLine : lines)
+    {
+        QString line = rawLine.trimmed();
+        if(line.isEmpty())
+            continue;
+
+        if(fields.amount == -1)
+        {
+            QRegularExpressionMatch m = reSignedOnly.match(line);
+            if(m.hasMatch())
+            {
+                QString digits = m.captured(2);
+                digits.remove(QLatin1Char(','));
+                bool ok = false;
+                qlonglong value = digits.toLongLong(&ok);
+                if(ok && value > 0)
+                    fields.amount = m.captured(1) == QLatin1String("-") ? -value : value;
+            }
+        }
+        if(!fields.dateTime.isValid())
+        {
+            QRegularExpressionMatch m = reDateTime.match(line);
+            if(m.hasMatch())
+            {
+                // match groups: mm dd hh mm -> current jalali year assumed
+                int mm = m.captured(1).toInt();
+                int dd = m.captured(2).toInt();
+                int hour = m.captured(3).toInt();
+                int minute = m.captured(4).toInt();
+
+                PersianDateTime *now = PersianDateTime::now();
+                int year = now->toString("yyyy").toInt();
+                delete now;
+
+                PersianDateTime pdt(year, mm, dd, hour, minute, 0);
+                fields.dateTime = pdt.date();
+            }
+        }
+    }
+
+    qDebug()<<"BankSmsParser::parsePasargad => amount "<<fields.amount
+            <<" dateTime "<<fields.dateTime
+            <<" card4 "<<fields.card4LastNumber;
+    return fields;
+}
+
+//=============================[ keshavarzi (KESHAVARZI) ]====================================
+// sender id routes here, but no real sample exists yet. the fallback tolerates
+// BOTH layouts: keyword and amount on one line (bki style, "برداشت40,000,000")
+// and the keyword line followed by a bare amount line ("برداشت\n40,000,000").
+// date: jalali yymmdd-hh:mm; card via the shared masked-form scan.
+BankSmsFields BankSmsParser::parseKeshavarzi(const QString &normalized)
+{
+    BankSmsFields fields;
+
+    QRegularExpression reDateTime(QStringLiteral("(\\d{6})-(\\d{1,2}):(\\d{2})"));
+    QRegularExpression reBareAmount(QStringLiteral("^\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*$"));
+    bool pendingAmountLine = false;
+
+    const QStringList lines = normalized.split(QChar('\n'));
+    const QStringList keywords = amountKeywords();
+    for(const QString &rawLine : lines)
+    {
+        QString line = rawLine.trimmed();
+        if(line.isEmpty())
+            continue;
+
+        if(fields.amount == -1)
+        {
+            bool isKeywordLine = false;
+            for(const QString &keyword : keywords)
+            {
+                if(line.contains(keyword, Qt::CaseInsensitive))
+                {
+                    isKeywordLine = true;
+                    break;
+                }
+            }
+            if(isKeywordLine)
+            {
+                // amount on the same line (bki style) ...
+                qlonglong amount = amountFromLine(line);
+                if(amount > 0)
+                {
+                    fields.amount = amount;
+                    continue;
+                }
+                // ... or on the NEXT non-balance line: remember and pick it up
+                // after this loop iteration via the bare amount check below
+                pendingAmountLine = true;
+                continue;
+            }
+            if(pendingAmountLine && !line.contains(QStringLiteral("مانده")))
+            {
+                QRegularExpressionMatch m = reBareAmount.match(line);
+                if(m.hasMatch())
+                {
+                    QString digits = m.captured(1);
+                    digits.remove(QLatin1Char(','));
+                    bool ok = false;
+                    qlonglong amount = digits.toLongLong(&ok);
+                    if(ok && amount > 0)
+                        fields.amount = amount;
+                }
+                pendingAmountLine = false;
+            }
+        }
+        if(!fields.dateTime.isValid())
+        {
+            QRegularExpressionMatch m = reDateTime.match(line);
+            if(m.hasMatch())
+                fields.dateTime = dateTimeFromMatch(m, true);
+        }
+    }
+
+    fields.card4LastNumber = card4FromText(normalized);
+
+    qDebug()<<"BankSmsParser::parseKeshavarzi => amount "<<fields.amount
             <<" dateTime "<<fields.dateTime
             <<" card4 "<<fields.card4LastNumber;
     return fields;
