@@ -36,6 +36,7 @@
 #include<applicationalarmsettings.h>
 #include<applicationalarmsettingshelper.h>
 #include<androidservicemanager.h>
+#include<smsservicemanager.h>
 #include<persiandatepickerlistmodel.h>
 #include<persiandatepickermanager.h>
 #include<persianmonthitem.h>
@@ -57,6 +58,7 @@ public:
         qmlRegisterType<ApplicationSettings>("Jooya",1,0,"ApplicationSettings");
         qmlRegisterType<CurrentUser>("Jooya",1,0,"CurrentUser");
         qmlRegisterType<AndroidServiceManager>("Jooya",1,0,"AndroidServiceManager");
+        qmlRegisterType<SmsServiceManager>("Jooya",1,0,"SmsServiceManager");
         qmlRegisterType<MessageBoard>("Jooya",1,0,"MessageBoard");
         qmlRegisterType<AppPagesManager>("Jooya",1,0,"AppPagesManager");
         qmlRegisterType<QmlLive>("Jooya",1,0,"QmlLive");

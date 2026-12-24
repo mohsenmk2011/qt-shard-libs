@@ -141,6 +141,14 @@ bool AndroidPermissionManager::requestSms()
     return requestPermissions();
 }
 
+bool AndroidPermissionManager::requestNotification()
+{
+    qDebug()<<"get notification permission => ";
+    m_PermissionList.clear();
+    addPermission(PermissionTypes::PermissionTypesEnum::POST_NOTIFICATIONS);
+    return requestPermissions();
+}
+
 bool AndroidPermissionManager::requestCamera()
 {
     addPermission(PermissionTypes::PermissionTypesEnum::CAMERA);

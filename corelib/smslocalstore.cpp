@@ -141,8 +141,36 @@ bool SmsLocalStore::ensureSchema()
         qWarning() << "SmsLocalStore: create index failed" << q.lastError().text();
         return false;
     }
+    // bank_cache: the bank list the java sms receiver reads to map a sender id
+    // to a bank. keep this DDL identical to SmsReceiver.java's (it opens the
+    // same file from the android side).
+    const char *createBankCache =
+        "CREATE TABLE IF NOT EXISTS bank_cache ("
+        "  id          TEXT PRIMARY KEY,"
+        "  name        TEXT NOT NULL,"
+        "  sender_ids  TEXT NOT NULL,"
+        "  sms_enabled INTEGER NOT NULL DEFAULT 0,"
+        "  updated_at  INTEGER NOT NULL"
+        ")";
+    if (!q.exec(createBankCache))
+    {
+        qWarning() << "SmsLocalStore: create bank_cache failed" << q.lastError().text();
+        return false;
+    }
+    // v3: bank_cache gained sms_enabled, so the receiver only captures the
+    // banks the admin turned on. an existing table from v2 needs the column.
+    if (!q.exec("ALTER TABLE bank_cache ADD COLUMN sms_enabled INTEGER NOT NULL DEFAULT 0"))
+    {
+        // "duplicate column name" is the normal case on a fresh or already
+        // migrated database; anything else is worth a warning.
+        QString err = q.lastError().text();
+        if (!err.contains("duplicate column", Qt::CaseInsensitive))
+        {
+            qWarning() << "SmsLocalStore: bank_cache sms_enabled migration ->" << err;
+        }
+    }
     // user_version is the migration marker for later schema changes.
-    q.exec("PRAGMA user_version = 1");
+    q.exec("PRAGMA user_version = 3");
     return true;
 }
 
@@ -259,6 +287,157 @@ QList<SmsLocalRow> SmsLocalStore::pendingUpload(int limit)
     while (q.next())
     {
         rows << rowFromQuery(q);
+    }
+    return rows;
+}
+
+QList<SmsLocalRow> SmsLocalStore::rowsForBank(const QString &bankId,
+                                               const QStringList &knownHashes,
+                                               int limit)
+{
+    QList<SmsLocalRow> rows;
+    if (!open() || bankId.isEmpty() || limit <= 0)
+    {
+        return rows;
+    }
+    // the rows of this bank that are not already in the model, newest first
+    QStringList placeholders;
+    for (int i = 0; i < knownHashes.size(); ++i)
+    {
+        placeholders << QStringLiteral("?");
+    }
+    QString sql = "SELECT bank_id, content_hash, server_id, sender_id, content, amount,"
+                  " card4_last_number, type, sms_date, lottery_id, sync_state, source,"
+                  " last_checked_at, created_at, updated_at"
+                  " FROM sms_local WHERE bank_id = ?";
+    if (!knownHashes.isEmpty())
+    {
+        sql += QStringLiteral(" AND content_hash NOT IN (%1)").arg(placeholders.join(','));
+    }
+    sql += " ORDER BY sms_date DESC, created_at DESC LIMIT ?";
+
+    QSqlQuery q(m_db);
+    q.prepare(sql);
+    q.addBindValue(bankId);
+    for (const QString &h : knownHashes)
+    {
+        q.addBindValue(h);
+    }
+    q.addBindValue(limit);
+    if (!q.exec())
+    {
+        qWarning() << "SmsLocalStore: rowsForBank failed" << q.lastError().text();
+        return rows;
+    }
+    while (q.next())
+    {
+        rows << rowFromQuery(q);
+    }
+    return rows;
+}
+
+SmsCounts SmsLocalStore::counts()
+{
+    SmsCounts c;
+    if (!open())
+    {
+        return c;
+    }
+    QSqlQuery q(m_db);
+    // only the rows the service captured count as "arrived"; the inbox-read
+    // cache rows are the dialog's own bookkeeping, not new sms.
+    q.prepare("SELECT sync_state, COUNT(*) FROM sms_local WHERE source = ? GROUP BY sync_state");
+    q.addBindValue(SmsLocalRow::Service);
+    if (!q.exec())
+    {
+        qWarning() << "SmsLocalStore: counts failed" << q.lastError().text();
+        return c;
+    }
+    while (q.next())
+    {
+        int state = q.value(0).toInt();
+        int n = q.value(1).toInt();
+        c.arrived += n;
+        switch (state)
+        {
+            case SmsLocalRow::Synced: c.saved += n; break;
+            case SmsLocalRow::PendingUpload: c.pending += n; break;
+            case SmsLocalRow::Failed: c.failed += n; break;
+            default: break;
+        }
+    }
+    return c;
+}
+
+//==============================[ bank cache ]====================================
+bool SmsLocalStore::replaceBankCache(const QList<BankCacheRow> &rows)
+{
+    if (!open())
+    {
+        return false;
+    }
+    if (!m_db.transaction())
+    {
+        qWarning() << "SmsLocalStore: replaceBankCache could not start a transaction"
+                   << m_db.lastError().text();
+        return false;
+    }
+    QSqlQuery del(m_db);
+    if (!del.exec("DELETE FROM bank_cache"))
+    {
+        qWarning() << "SmsLocalStore: replaceBankCache delete failed" << del.lastError().text();
+        m_db.rollback();
+        return false;
+    }
+    qint64 now = nowMs();
+    QSqlQuery ins(m_db);
+    ins.prepare("INSERT INTO bank_cache (id, name, sender_ids, sms_enabled, updated_at)"
+                " VALUES (?,?,?,?,?)");
+    for (const BankCacheRow &row : rows)
+    {
+        ins.addBindValue(row.id);
+        ins.addBindValue(row.name);
+        ins.addBindValue(row.senderIds);
+        ins.addBindValue(row.smsEnabled ? 1 : 0);
+        ins.addBindValue(row.updatedAt > 0 ? row.updatedAt : now);
+        if (!ins.exec())
+        {
+            qWarning() << "SmsLocalStore: replaceBankCache insert failed" << ins.lastError().text();
+            m_db.rollback();
+            return false;
+        }
+    }
+    if (!m_db.commit())
+    {
+        qWarning() << "SmsLocalStore: replaceBankCache commit failed" << m_db.lastError().text();
+        m_db.rollback();
+        return false;
+    }
+    return true;
+}
+
+QList<BankCacheRow> SmsLocalStore::bankCache()
+{
+    QList<BankCacheRow> rows;
+    if (!open())
+    {
+        return rows;
+    }
+    QSqlQuery q(m_db);
+    if (!q.exec("SELECT id, name, sender_ids, sms_enabled, updated_at FROM bank_cache ORDER BY id"))
+    {
+        qWarning() << "SmsLocalStore: bankCache failed" << q.lastError().text();
+        return rows;
+    }
+    while (q.next())
+    {
+        BankCacheRow row;
+        row.id = columnText(q, "id");
+        row.name = columnText(q, "name");
+        row.senderIds = columnText(q, "sender_ids");
+        row.smsEnabled = q.value("sms_enabled").toInt() != 0;
+        row.updatedAt = q.value("updated_at").toLongLong();
+        rows << row;
     }
     return rows;
 }

@@ -29,6 +29,8 @@ public:
 
     Q_INVOKABLE bool requestStorage();
     Q_INVOKABLE bool requestSms();
+    /// android 13+: without this the foreground service notification is hidden
+    Q_INVOKABLE bool requestNotification();
     Q_INVOKABLE bool requestCamera();
     Q_INVOKABLE bool requestSetAlarm();
     Q_INVOKABLE bool requestSetAlertWindow();

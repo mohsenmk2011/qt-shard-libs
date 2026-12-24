@@ -46,6 +46,33 @@ struct SmsLocalRow
 };
 
 ///
+/// \brief The BankCacheRow struct
+/// One bank as the sms receiver needs it: the id the server gave it, its name
+/// and the comma separated sender ids its sms arrive from. Refreshed from
+/// GET api2/Bank, read by the java receiver to map an incoming sms to a bank.
+///
+struct BankCacheRow
+{
+    QString id;
+    QString name;
+    QString senderIds; ///< comma separated, same format as Bank.SenderIds
+    bool smsEnabled = false; ///< capture new sms of this bank automatically
+    qint64 updatedAt = 0;
+};
+
+///
+/// \brief The SmsCounts struct
+/// The four numbers the status notification shows.
+///
+struct SmsCounts
+{
+    int arrived = 0; ///< every sms the service captured (source = service)
+    int saved = 0;   ///< sync_state = 1
+    int pending = 0; ///< sync_state = 2, waiting for the network
+    int failed = 0;  ///< sync_state = 3, the server rejected it
+};
+
+///
 /// \brief The SmsLocalStore class
 /// The local SQLite cache of bank sms (sms_local.db in the app data folder).
 /// Lives in corelib so the app and the android service use the same file,
@@ -85,6 +112,21 @@ public:
 
     /// full row by its key, for the service and for debugging.
     bool find(const QString &bankId, const QString &contentHash, SmsLocalRow *out);
+
+    //==============================[ bank cache ]====================================
+    /// full refresh of bank_cache in one transaction (from GET api2/Bank).
+    bool replaceBankCache(const QList<BankCacheRow> &rows);
+    /// every cached bank, for the java receiver and for debugging.
+    QList<BankCacheRow> bankCache();
+
+    /// rows of one bank that are not in knownHashes, newest first: the dialog
+    /// prepends these so a new sms shows up without reopening the page.
+    QList<SmsLocalRow> rowsForBank(const QString &bankId,
+                                   const QStringList &knownHashes,
+                                   int limit = 50);
+
+    /// arrived / saved / pending / failed for the status notification.
+    SmsCounts counts();
 
 private:
     SmsLocalStore();

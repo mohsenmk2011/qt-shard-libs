@@ -102,6 +102,8 @@ add_library(${PROJECT_NAME} SHARED
     smshash.cpp
     smslocalstore.h
     smslocalstore.cpp
+    smsservicemanager.h
+    smsservicemanager.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE . ../androidlib/.)
