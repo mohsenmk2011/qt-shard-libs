@@ -8,7 +8,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick Core Qml Gui)
+find_package(Qt6 REQUIRED COMPONENTS Quick Core Qml Gui Sql)
 if(ANDROID)
     
 endif()
@@ -98,11 +98,15 @@ add_library(${PROJECT_NAME} SHARED
     persiandatepickermanager.cpp
     persiandatepickerlistmodel.h
     persiandatepickerlistmodel.cpp
+    smshash.h
+    smshash.cpp
+    smslocalstore.h
+    smslocalstore.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE . ../androidlib/.)
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt6::Core Qt6::CorePrivate Qt6::Quick Qt6::Qml Qt6::Gui
+    Qt6::Core Qt6::CorePrivate Qt6::Quick Qt6::Qml Qt6::Gui Qt6::Sql
     androidlib
 )
 
