@@ -85,5 +85,5 @@ QString PackageInfoManager::getPackageName(QString charSeperator)
 
 QString PackageInfoManager::getApplicationName()
 {
-    return "Rokhshid";
+    return "alilottery";
 }
