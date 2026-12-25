@@ -40,6 +40,8 @@ public:
     Q_INVOKABLE void signUp(QString un, QString pass, QString passRepeat, QString captha, QString capthaHash);    
     Q_INVOKABLE void signUp(QString phoneNumber, bool hasActivationCode=false);    
 
+    Q_INVOKABLE void signUpDirect(QString phoneNumber);
+
     Q_INVOKABLE void activate(QString phoneNumber, QString activationCode);
 
     Q_INVOKABLE void loginWithGoogle(const QString &idToken);
@@ -51,12 +53,14 @@ signals:
     void signUpPhoneSucceed(SignupResult* result);
     void activationSucceed();
     void activationCodeReceived(const QString &activationCode);
+    void signUpDirectSucceed();
     void googleLoginSucceed();
 private slots:
     void loginFinished();
     void signUpFinished();
     void activateFinished();
     void signUpPhoneFinished();
+    void signUpDirectFinished();
     void googleLoginFinished();
     void onNewSmsReceived(const QString &sms);
 

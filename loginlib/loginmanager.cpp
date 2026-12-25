@@ -191,6 +191,39 @@ void LoginManager::signUpPhoneFinished()
     }
 }
 
+void LoginManager::signUpDirect(QString phoneNumber)
+{
+    if(phoneNumber.isNull()||phoneNumber.isEmpty())
+    {
+        message()->setContent("شماره تلفن همراه را وارد کنید");
+        return;
+    }
+    qInfo()<<"< =========[ is going to signup with phone number directly (no activation code) ]========= >";
+    qDebug()<<"phoneNumber=>"<<phoneNumber;
+    setIsProcssing(true);
+    QJsonObject jObj;
+    jObj.insert("phoneNumber",phoneNumber);
+
+    QNetworkReply* reply= postRequest("api/User/SignupPhoneDirect",jObj);
+    connect(reply,SIGNAL(finished()) ,this,SLOT(signUpDirectFinished()));
+}
+
+void LoginManager::signUpDirectFinished()
+{
+    QNetworkReply* reply=convertToReply(sender());
+    if(reply->error()== QNetworkReply::NoError)
+    {
+        readAndSaveToken(reply->readAll());
+        loginInfo()->setState(LoginStates::LoginStatesEnum::LoggedIn);
+        emit signUpDirectSucceed();
+    }
+    else
+    {
+        showMessage(reply);
+    }
+    setIsProcssing(false);
+}
+
 void LoginManager::loginWithGoogle(const QString &idToken)
 {
     qInfo()<<"google signing step 6";
