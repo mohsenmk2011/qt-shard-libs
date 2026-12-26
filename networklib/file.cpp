@@ -178,12 +178,12 @@ void File::setDownloadState(FileDownloadStates::FileDownloadStatesEnum ds)
 
 bool File::exists()
 {
-    return QFile::exists((url().path()));
+    return QFile::exists((url().toLocalFile()));
 }
 
 QByteArray File::read()
 {
-    QFile file(url().path());
+    QFile file(url().toLocalFile());
     if(file.open( QIODevice::ReadOnly))
     {
         QByteArray bytes = file.readAll();
@@ -294,7 +294,7 @@ void File::upload()
     }
     qDebug()<<"current file url => "<<url();
 
-    QFile *file = new QFile(url().path());
+    QFile *file = new QFile(url().toLocalFile());
     if (!file->open(QIODevice::ReadOnly))
     {
         qWarning() << "Failed to open file";
@@ -304,7 +304,7 @@ void File::upload()
     setUploadStatus(FileUploadStatus::FileUploadStatusEnum::Started);
     QHttpMultiPart *multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
     QHttpPart filePart;
-    QString fileName = QFileInfo(url().path()).fileName();
+    QString fileName = QFileInfo(url().toLocalFile()).fileName();
     qDebug()<<" file name => "<<fileName;
     filePart.setHeader(QNetworkRequest::ContentDispositionHeader,QVariant("form-data; name=\"formFile\"; filename=\"" + fileName + "\""));
     filePart.setBodyDevice(file);
@@ -327,7 +327,7 @@ bool File::remove()
     if(!url().isValid()){
         return false;
     }
-    QFile file(url().path());
+    QFile file(url().toLocalFile());
     if(!file.exists()){
         setIsExists(false);
         emit deleteSucceed();
@@ -383,7 +383,7 @@ void File::onDownloadFinishd()
     if(r->error()==QNetworkReply::NoError)
     {
         qInfo()<<"with no error => url=>"<<url();
-        qInfo()<<"NoError=> path=>"<<url().path();
+        qInfo()<<"NoError=> path=>"<<url().toLocalFile();
         save(r->readAll());
         setDownloadState(FileDownloadStates::FileDownloadStatesEnum::Succeed);
     }
@@ -419,7 +419,7 @@ bool File::save(QByteArray textContent){
     }
     QFile f(url().toLocalFile());
     if(!f.open(QIODevice::ReadWrite|QIODevice::Truncate)){
-        qCritical()<<"file with this path is not opend for saving => "<<url().path();
+        qCritical()<<"file with this path is not opend for saving => "<<url().toLocalFile();
         message()->setContent("فایل ذخیره نشد");
         setDownloadState(FileDownloadStates::FileDownloadStatesEnum::ErrorInSaving);
         return false;
