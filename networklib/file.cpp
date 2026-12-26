@@ -184,7 +184,7 @@ bool File::exists()
 QByteArray File::read()
 {
     QFile file(url().path());
-    if(file.open( QIODevice::ReadOnly|QIODevice::Text))
+    if(file.open( QIODevice::ReadOnly))
     {
         QByteArray bytes = file.readAll();
         file.aboutToClose();
@@ -414,10 +414,12 @@ bool File::save(QByteArray textContent){
     qDebug()<<"is going to save the file with size=> "<<textContent.count();
     if(url().isEmpty()||!url().isValid()){
         qWarning()<<"path of file was null";
+        message()->setContent("فایل ذخیره نشد");
         return false;
     }
-    QFile f(url().path());
-    if(!f.open(QIODevice::ReadWrite|QIODevice::Text|QIODevice::Truncate)){
+    QFile f(url().toLocalFile());
+    if(!f.open(QIODevice::ReadWrite|QIODevice::Truncate)){
+        qCritical()<<"file with this path is not opend for saving => "<<url().path();
         message()->setContent("فایل ذخیره نشد");
         setDownloadState(FileDownloadStates::FileDownloadStatesEnum::ErrorInSaving);
         return false;
