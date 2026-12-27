@@ -63,7 +63,7 @@ void File::setUrl(QUrl p)
     if(m_Url!=p){
         m_Url=p;
         emit urlChanged();
-        if(QFile::exists(m_Url.path())){
+        if(QFile::exists(m_Url.toLocalFile())){
             setDownloadState(FileDownloadStates::FileDownloadStatesEnum::FileExists);
             qDebug()<<"file exists";
             setIsExists(true);
