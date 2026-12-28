@@ -28,7 +28,7 @@ bool ImageUtility::save(QUrl imageUrl)
         ApplicationPath ap;
         imageUrl = QUrl::fromLocalFile(ap.randomImagePath());
     }
-    if(m_image.save(imageUrl.path()))
+    if(m_image.save(imageUrl.toLocalFile()))
     {
         qDebug()<<"image url => "<<imageUrl;
         qDebug()<<"image path => "<<imageUrl.path();
