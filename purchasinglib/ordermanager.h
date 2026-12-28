@@ -13,7 +13,8 @@ class OrderManager : public JooyaNetwork
 public:
     explicit OrderManager(QObject *parent = nullptr);
 
-    Q_INVOKABLE void getList(QString userId,bool paid);
+    Q_INVOKABLE void getList(QString userId);
+    Q_INVOKABLE void getBasket(QString userId);
 
     OrderListModel *orders();
 signals:
@@ -22,6 +23,7 @@ signals:
 
 private slots:
     void onGetList();
+    void onGetBasket();
 
 private:
     OrderListModel m_orders;
