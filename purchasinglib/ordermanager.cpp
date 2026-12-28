@@ -8,12 +8,13 @@ OrderManager::OrderManager(QObject *parent): JooyaNetwork{parent}
 void OrderManager::getList(QString userId,bool paid)
 {
     setIsProcssing(true);
-    QString url = QString("api/Order/UnPaidList?userId=%1").arg(userId);
+    QString url = QString("api2/Order/UnPaidList?userId=%1").arg(userId);
     if(paid)
     {
-        url = QString("api/Order/PaidList?userId=%1").arg(userId);
+        url = QString("api2/Order/PaidList?userId=%1").arg(userId);
     }
     QNetworkReply* r=getRequest(url);
+    setBeSilent(true);
     connect(r,SIGNAL(finished()),this,SLOT(onGetList()));
 }
 

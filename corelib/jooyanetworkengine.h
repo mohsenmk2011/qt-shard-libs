@@ -59,11 +59,16 @@ public:
     QString apiUrl();
     void setApiUrl(QString url);
 
-signals:    
+    bool beSilent() const;
+    void setBeSilent(bool newBeSilent);
+
+signals:
 //    void messageChanged();
     void isProcessingChanged(bool isProcessing);
     void operationMessageChanged();
     void operationTypeChanged();
+    void beSilentChanged();
+
 public slots:
 private:
     static QString m_BaseUrl;
@@ -72,6 +77,7 @@ private:
     bool m_DisplayCommonErrorMessage;
     QString m_OperationMessage;
     OperationTypes::OperationTypesEnum m_OperationType;
+    bool m_beSilent;
 };
 
 #endif // JOOYANETWORKENGINE_H

@@ -6,6 +6,7 @@ JooyaNetworkEngine::JooyaNetworkEngine(QObject *parent) : QObject(parent)
     m_DisplayCommonErrorMessage = true;
     m_OperationType=OperationTypes::OperationTypesEnum::NoOperation;
     m_OperationMessage="";
+    m_beSilent = false;
 }
 
 QJsonObject JooyaNetworkEngine::toJson()
@@ -119,3 +120,16 @@ void JooyaNetworkEngine::setOperationType(OperationTypes::OperationTypesEnum o)
   bool JooyaNetworkEngine::isNetworkIsAccessible=false;
 
   Message* JooyaNetworkEngine::m_Message=new Message();
+
+  bool JooyaNetworkEngine::beSilent() const
+  {
+      return m_beSilent;
+  }
+
+  void JooyaNetworkEngine::setBeSilent(bool newBeSilent)
+  {
+      if (m_beSilent == newBeSilent)
+          return;
+      m_beSilent = newBeSilent;
+      emit beSilentChanged();
+  }

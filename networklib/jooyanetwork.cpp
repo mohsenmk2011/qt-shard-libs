@@ -305,6 +305,10 @@ void JooyaNetwork::showMessage(QNetworkReply *r)
 void JooyaNetwork::showBadMessage(QByteArray replyMessage)
 {
     QString messageString =replyMessage;
+    if(beSilent()){
+        setBeSilent(false);
+        return;
+    }
     qDebug()<<"reply.readAll()=> "<<messageString;
     try
     {
@@ -327,9 +331,14 @@ void JooyaNetwork::showBadMessage(QByteArray replyMessage)
     catch(int d)
     {
     }
+    setBeSilent(false);
 }
 void JooyaNetwork::showOkMessage(QString replyMessage)
 {
+    if(beSilent()){
+        setBeSilent(false);
+        return;
+    }
     try
     {
         if(replyMessage.isNull()||replyMessage.isEmpty())
@@ -345,6 +354,7 @@ void JooyaNetwork::showOkMessage(QString replyMessage)
     catch(int d)
     {
     }
+    setBeSilent(false);
 }
 
 QNetworkReply* JooyaNetwork::convertToReply(QObject* obj){
