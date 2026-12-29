@@ -265,7 +265,7 @@ void MaterialStyleHelper::invertTheme()
 {
     if(showAnimation()){
         qInfo()<<"showAnimation is enabled so => grabWindow";
-        QString newpath=getGrabbedImgPath(theme()).path();
+        QString newpath=getGrabbedImgPath(theme()).toLocalFile();
         QFileInfo file=QFileInfo(newpath);
         if(file.exists()){
             QFile::remove(newpath);
@@ -425,7 +425,7 @@ void MaterialStyleHelper::onGrabbedWindow(bool succeed)
     setWindowCapturedImgPath(getGrabbedImgPath(theme()));
     emit windowCaptureSucceed();
     setTheme(targetTheme());
-    qInfo()<<"img grabbed exists=> "<< QFile::exists(windowCapturedImgPath().path());
+    qInfo()<<"img grabbed exists=> "<< QFile::exists(windowCapturedImgPath().toLocalFile());
 }
 
 void MaterialStyleHelper::onThemeChanged()
