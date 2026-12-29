@@ -19,6 +19,19 @@ void CurrentApplicationHelper::setName(const QString &newName)
     emit nameChanged();
 }
 
+QString CurrentApplicationHelper::website() const
+{
+    return m_website;
+}
+
+void CurrentApplicationHelper::setWebsite(const QString &newWebsite)
+{
+    if (m_website == newWebsite)
+        return;
+    m_website = newWebsite;
+    emit websiteChanged();
+}
+
 bool CurrentApplicationHelper::hasChat() const
 {
     return m_hasChat;

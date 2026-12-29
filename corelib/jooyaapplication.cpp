@@ -32,6 +32,7 @@ JooyaApplication::JooyaApplication(QString organization, QString organizationDom
     QCoreApplication::setOrganizationName(organization);
     QCoreApplication::setOrganizationDomain(organizationDomain);
     QCoreApplication::setApplicationName(applicationName);
+    m_CurrentApplicationHelper->setWebsite(organizationDomain);
     loginInfo()->initialState();
 }
 

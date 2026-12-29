@@ -8,6 +8,7 @@ class CurrentApplicationHelper : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
+    Q_PROPERTY(QString website READ website WRITE setWebsite NOTIFY websiteChanged FINAL)
     Q_PROPERTY(bool hasChat READ hasChat WRITE setHasChat NOTIFY hasChatChanged FINAL)
     Q_PROPERTY(bool hasSignup READ hasSignup WRITE setHasSignup NOTIFY hasSignupChanged FINAL)
     Q_PROPERTY(QString googleClientId READ googleClientId WRITE setGoogleClientId NOTIFY googleClientIdChanged FINAL)
@@ -19,6 +20,9 @@ public:
 
     const QString &name() const;
     void setName(const QString &newName);
+
+    QString website() const;
+    void setWebsite(const QString &newWebsite);
 
     bool hasChat() const;
     void setHasChat(bool newHasChat);
@@ -38,6 +42,7 @@ public:
 signals:
 
     void nameChanged();
+    void websiteChanged();
     void hasChatChanged();
 
     void hasSignupChanged();
@@ -50,6 +55,7 @@ signals:
 
 private:
     QString m_name;
+    QString m_website;
     bool m_hasChat;
     bool m_hasSignup;
     QString m_googleClientId;

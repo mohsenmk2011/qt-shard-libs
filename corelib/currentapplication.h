@@ -14,6 +14,8 @@ class CurrentApplication : public QObject
     ///just for display intelisense
     Q_PROPERTY(QString name READ name CONSTANT)
     ///just for display intelisense
+    Q_PROPERTY(QString website READ website CONSTANT)
+    ///just for display intelisense
     Q_PROPERTY(bool hasChat READ hasChat CONSTANT)
     ///just for display intelisense
     Q_PROPERTY(bool hasSignup READ hasSignup CONSTANT)
@@ -29,6 +31,7 @@ public:
         return JooyaApplication::m_CurrentApplicationHelper;
     }
     QString name() const;
+    QString website() const;
     bool hasChat() const;
     bool hasSignup() const;
 
@@ -70,6 +73,12 @@ inline bool CurrentApplication::hasChat() const
 
 ///just for display intelisense
 inline QString CurrentApplication::name() const
+{
+    return "";
+}
+
+///just for display intelisense
+inline QString CurrentApplication::website() const
 {
     return "";
 }
