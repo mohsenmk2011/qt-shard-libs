@@ -25,6 +25,8 @@ class CurrentApplication : public QObject
     Q_PROPERTY(QString googleClientSecret READ googleClientSecret CONSTANT)
     ///just for display intelisense
     Q_PROPERTY(bool hasGoogleSigning READ hasGoogleSigning CONSTANT)
+    ///just for display intelisense
+    Q_PROPERTY(bool hasAppIntro READ hasAppIntro CONSTANT)
 public:
     static CurrentApplicationHelper *qmlAttachedProperties(QObject *object)
     {
@@ -41,8 +43,15 @@ public:
 
     bool hasGoogleSigning() const;
 
+    bool hasAppIntro() const;
+
 private:
 };
+
+inline bool CurrentApplication::hasAppIntro() const
+{
+    return false;
+}
 
 inline bool CurrentApplication::hasGoogleSigning() const
 {

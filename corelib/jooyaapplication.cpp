@@ -58,6 +58,11 @@ void JooyaApplication::setHasGoogleSigning(bool value)
     m_CurrentApplicationHelper->setHasGoogleSigning(value);
 }
 
+void JooyaApplication::setHasAppIntro(bool value)
+{
+    m_CurrentApplicationHelper->setHasAppIntro(value);
+}
+
 void JooyaApplication::setDefaultAlarmSettings(bool hasAlarm,AlarmClasses::AlarmClassesEnum alarmClass, bool hasRepeat,QString notificationContent)
 {
     m_ApplicationAlarmSettingsHelper->setHasAlarm(hasAlarm);

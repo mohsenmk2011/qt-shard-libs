@@ -96,3 +96,16 @@ void CurrentApplicationHelper::setHasGoogleSigning(bool newHasGoogleSigning)
     m_hasGoogleSigning = newHasGoogleSigning;
     emit hasGoogleSigningChanged();
 }
+
+bool CurrentApplicationHelper::hasAppIntro() const
+{
+    return m_hasAppIntro;
+}
+
+void CurrentApplicationHelper::setHasAppIntro(bool newHasAppIntro)
+{
+    if (m_hasAppIntro == newHasAppIntro)
+        return;
+    m_hasAppIntro = newHasAppIntro;
+    emit hasAppIntroChanged();
+}
