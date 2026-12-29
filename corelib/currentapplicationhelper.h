@@ -12,6 +12,7 @@ class CurrentApplicationHelper : public QObject
     Q_PROPERTY(bool hasSignup READ hasSignup WRITE setHasSignup NOTIFY hasSignupChanged FINAL)
     Q_PROPERTY(QString googleClientId READ googleClientId WRITE setGoogleClientId NOTIFY googleClientIdChanged FINAL)
     Q_PROPERTY(QString googleClientSecret READ googleClientSecret WRITE setGoogleClientSecret NOTIFY googleClientSecretChanged FINAL)
+    Q_PROPERTY(bool hasGoogleSigning READ hasGoogleSigning WRITE setHasGoogleSigning NOTIFY hasGoogleSigningChanged FINAL)
     QML_ANONYMOUS
 public:
     explicit CurrentApplicationHelper(QObject *parent = nullptr);
@@ -31,6 +32,9 @@ public:
     QString googleClientSecret() const;
     void setGoogleClientSecret(const QString &newGoogleClientSecret);
 
+    bool hasGoogleSigning() const;
+    void setHasGoogleSigning(bool newHasGoogleSigning);
+
 signals:
 
     void nameChanged();
@@ -42,12 +46,15 @@ signals:
 
     void googleClientSecretChanged();
 
+    void hasGoogleSigningChanged();
+
 private:
     QString m_name;
     bool m_hasChat;
     bool m_hasSignup;
     QString m_googleClientId;
     QString m_googleClientSecret;
+    bool m_hasGoogleSigning = false;
 };
 
 #endif // CURRENTAPPLICATIONHELPER_H

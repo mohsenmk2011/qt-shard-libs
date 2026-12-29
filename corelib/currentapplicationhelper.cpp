@@ -70,3 +70,16 @@ void CurrentApplicationHelper::setGoogleClientSecret(const QString &newGoogleCli
     m_googleClientSecret = newGoogleClientSecret;
     emit googleClientSecretChanged();
 }
+
+bool CurrentApplicationHelper::hasGoogleSigning() const
+{
+    return m_hasGoogleSigning;
+}
+
+void CurrentApplicationHelper::setHasGoogleSigning(bool newHasGoogleSigning)
+{
+    if (m_hasGoogleSigning == newHasGoogleSigning)
+        return;
+    m_hasGoogleSigning = newHasGoogleSigning;
+    emit hasGoogleSigningChanged();
+}

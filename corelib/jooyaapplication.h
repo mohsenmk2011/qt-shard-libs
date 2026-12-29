@@ -21,6 +21,7 @@ public:
     void setApplicationName(QString name, bool hasChat=true, bool hasSignup=true);
     void setGoogleClientId(QString cliendId);
     void setGoogleClientSecret(QString secret);
+    void setHasGoogleSigning(bool value);
     void setDefaultAlarmSettings(bool hasAlarm, AlarmClasses::AlarmClassesEnum alarmClass, bool hasRepeat, QString notificationContent="");
 
     static MaterialStyleHelper* m_MaterialStyleHelper;
