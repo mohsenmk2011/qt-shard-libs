@@ -7,6 +7,7 @@ PersianDatePickerManager::PersianDatePickerManager(QObject *parent)
     , m_CurrentMonthIndex(6)
     , m_hour(0)
     , m_minute(0)
+    , m_timeEdited(false)
 {
     rebuildMonths();
 }
@@ -46,6 +47,11 @@ QDateTime PersianDatePickerManager::selectedDate() const
     return m_SelectedDate;
 }
 
+bool PersianDatePickerManager::hasSelection() const
+{
+    return m_SelectedDate.isValid();
+}
+
 //======================= helper properties =====================
 int PersianDatePickerManager::hour() const
 {
@@ -57,12 +63,14 @@ void PersianDatePickerManager::setHour(int newHour)
     if (m_hour == newHour)
         return;
     m_hour = newHour;
+    m_timeEdited = true;
     emit hourChanged();
     if (!m_SelectedDate.isValid())
         return;
     QTime t = m_SelectedDate.time();
     t = QTime(newHour,t.minute(),0);
     m_SelectedDate.setTime(t);
+    emit selectedDateChanged();
 }
 
 int PersianDatePickerManager::minute() const
@@ -75,12 +83,14 @@ void PersianDatePickerManager::setMinute(int newMinue)
     if (m_minute == newMinue)
         return;
     m_minute = newMinue;
+    m_timeEdited = true;
     emit minuteChanged();
     if (!m_SelectedDate.isValid())
         return;
     QTime t = m_SelectedDate.time();
     t = QTime(t.hour(),newMinue,0);
     m_SelectedDate.setTime(t);
+    emit selectedDateChanged();
 }
 
 //======================= methods =====================
@@ -88,24 +98,27 @@ void PersianDatePickerManager::setMinute(int newMinue)
 void PersianDatePickerManager::selectDay(int persianYear, int persianMonth, int persianDay)
 {
     // PersianDateTime does the Jalali -> Gregorian conversion; we only keep the QDateTime.
-    PersianDateTime selected(persianYear, persianMonth, persianDay);
-    QDateTime newDate = selected.date();
-    newDate.setTime(QDateTime::currentDateTime().time());
-
+    QDateTime newDate = PersianDateTime(persianYear, persianMonth, persianDay).date();
+    // Keep the time the user picked in TimePicker; otherwise default to now.
+    const QTime t = m_timeEdited
+            ? QTime(m_hour, m_minute, 0)
+            : QDateTime::currentDateTime().time();
+    newDate.setTime(t);
 
     if (newDate == m_SelectedDate)
         return;
 
     m_SelectedDate = newDate;
     emit selectedDateChanged();
-    m_hour = m_SelectedDate.time().hour();
-    m_minute = m_SelectedDate.time().minute();
+    m_hour = t.hour();
+    m_minute = t.minute();
     emit minuteChanged();
     emit hourChanged();
 }
 
 void PersianDatePickerManager::reset()
 {
+    m_timeEdited = false;
     if (m_SelectedDate.isValid()) {
         m_SelectedDate = QDateTime();
         emit selectedDateChanged();
